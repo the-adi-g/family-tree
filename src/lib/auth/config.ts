@@ -42,14 +42,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (allowed.length === 0) return;
         }
 
-        const resend = await import("resend");
-        const client = new resend.Resend(provider.apiKey as string);
-        await client.emails.send({
-          from: provider.from as string,
-          to: email,
-          subject: "Your sign-in link — The Family Archive",
-          text: `Sign in to The Family Archive: ${url}\n\nThis link expires in 24 hours. If you didn't request it, ignore this email.`,
-        });
+        const apiKey = provider.apiKey as string | undefined;
+        const isDev = process.env.NODE_ENV !== "production";
+
+        // Dev mode (no Resend key OR not in production): log the magic link
+        // to the server console so you can sign in without configuring email.
+        if (isDev || !apiKey) {
+          // eslint-disable-next-line no-console
+          console.log(
+            `\n\n📬  Magic link for ${email}\n    ${url}\n\n(Click or paste in your browser to sign in.)\n`,
+          );
+        }
+
+        // If a real Resend key is set, also actually send the email.
+        if (apiKey && apiKey !== "local_dev_no_send") {
+          const resend = await import("resend");
+          const client = new resend.Resend(apiKey);
+          await client.emails.send({
+            from: provider.from as string,
+            to: email,
+            subject: "Your sign-in link — The Family Archive",
+            text: `Sign in to The Family Archive: ${url}\n\nThis link expires in 24 hours. If you didn't request it, ignore this email.`,
+          });
+        }
       },
     }),
   ],
