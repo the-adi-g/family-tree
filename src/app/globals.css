@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Archival Editorial — design tokens
+   light: cream parchment + ink + oxblood accent
+   dark:  deep ink + parchment text + desaturated oxblood
+   ============================================================ */
+
+:root {
+  /* Light mode (default) */
+  --parchment: #f5efe3;
+  --parchment-soft: #ede5d4;
+  --ink: #1b1a17;
+  --ink-soft: #4a4641;
+  --ink-faint: #8a8278;
+  --rule: #d9cfb8;
+  --rule-soft: #e6dec9;
+  --oxblood: #7b2e2a;
+  --oxblood-soft: #9a4a44;
+  --photo-tint: #e3d8c0;
+
+  --background: var(--parchment);
+  --foreground: var(--ink);
+  --foreground-soft: var(--ink-soft);
+  --foreground-faint: var(--ink-faint);
+  --accent: var(--oxblood);
+  --accent-hover: var(--oxblood-soft);
+  --surface: #faf5ea;
+  --surface-elevated: #ffffff;
+}
+
+.dark {
+  --background: #15140f;
+  --foreground: #e9dfc9;
+  --foreground-soft: #b8ad96;
+  --foreground-faint: #7c7259;
+  --rule: #2e2a22;
+  --rule-soft: #221f19;
+  --accent: #b76660;
+  --accent-hover: #cf7c75;
+  --surface: #1c1a14;
+  --surface-elevated: #232017;
+  --photo-tint: #2a261c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-foreground-faint: var(--foreground-faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-photo-tint: var(--photo-tint);
+
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular,
+    "SF Mono", Menlo, monospace;
+
+  --radius-card: 8px;
+  --radius-photo: 8px;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--parchment);
+  }
+}
+
+/* Paper-grain texture overlay, fixed, behind everything */
+.grain-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.04;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.dark .grain-layer {
+  opacity: 0.05;
+  mix-blend-mode: screen;
+}
+
+/* Display headings — small caps utility */
+.small-caps {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.6875rem; /* 11px */
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--foreground-soft);
+}
+
+/* Tabular figures for dates and numbers */
+.tabular {
+  font-variant-numeric: tabular-nums oldstyle-nums;
+}
+
+/* Hairline rule */
+.hairline {
+  height: 1px;
+  background: var(--rule);
+}
+
+/* Page entry fade */
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-fade {
+  animation: page-fade-in 200ms ease-out both;
+}
+
+/* Focus rings — refined */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
