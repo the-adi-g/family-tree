@@ -10,7 +10,9 @@
  *
  * Requires DATABASE_URL and BLOB_READ_WRITE_TOKEN in the environment.
  */
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: ".env.local" });
+config({ path: ".env" });
 import fs from "node:fs/promises";
 import path from "node:path";
 import postgres from "postgres";
