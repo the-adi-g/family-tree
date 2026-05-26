@@ -1,14 +1,51 @@
-import { SectionLabel } from "@/components/design/Label";
+import { requireSession } from "@/lib/auth/roles";
+import { getFullGraph } from "@/lib/db/queries";
+import { GraphCanvas, type CanvasMeta } from "@/components/tree/GraphCanvas";
 
-export default function TreePage() {
+export default async function TreePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ focus?: string }>;
+}) {
+  const session = await requireSession();
+  const sp = await searchParams;
+  const { graph, personById } = await getFullGraph();
+
+  if (graph.persons.length === 0) {
+    return (
+      <div>
+        <h1 className="font-display text-[36px] mb-3">Tree</h1>
+        <p className="text-foreground-soft">
+          No one is in the archive yet. Add the first person to begin.
+        </p>
+      </div>
+    );
+  }
+
+  const meta: CanvasMeta = {};
+  for (const p of graph.persons) {
+    const row = personById[p.id]!;
+    meta[p.id] = {
+      displayName: row.displayName,
+      photoUrl: row.photoUrl,
+      dob: row.dob,
+      dod: row.dod,
+      isLiving: row.isLiving,
+      isPlaceholder: row.isPlaceholder,
+    };
+  }
+
+  const focusId =
+    sp.focus && meta[sp.focus]
+      ? sp.focus
+      : session.user.personId && meta[session.user.personId]
+        ? session.user.personId
+        : graph.persons[0]!.id;
+
   return (
     <div>
       <h1 className="font-display text-[36px] mb-6">Tree</h1>
-      <SectionLabel>Visual graph</SectionLabel>
-      <p className="text-foreground-soft text-[15px] max-w-xl">
-        The interactive family graph will live here. Implementation lands in
-        Phase 9 of the plan.
-      </p>
+      <GraphCanvas graph={graph} meta={meta} initialFocusId={focusId} />
     </div>
   );
 }

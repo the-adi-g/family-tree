@@ -1,14 +1,37 @@
-import { SectionLabel } from "@/components/design/Label";
+import { requireSession } from "@/lib/auth/roles";
+import { getFullGraph } from "@/lib/db/queries";
+import { PeopleDirectory } from "@/components/person/PeopleDirectory";
 
-export default function PeopleDirectory() {
+export default async function PeoplePage() {
+  const session = await requireSession();
+  const { graph, personById } = await getFullGraph();
+  const rows = graph.persons
+    .map((p) => {
+      const row = personById[p.id]!;
+      return {
+        id: p.id,
+        displayName: row.displayName,
+        dob: row.dob,
+        dod: row.dod,
+        isLiving: row.isLiving,
+        isPlaceholder: row.isPlaceholder,
+        photoUrl: row.photoUrl,
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    })
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
   return (
     <div>
-      <h1 className="font-display text-[36px] mb-6">Directory</h1>
-      <SectionLabel>Everyone</SectionLabel>
-      <p className="text-foreground-soft text-[15px] max-w-xl">
-        An alphabetical list of every person in the archive will appear here.
-        Implementation lands in Phase 8 of the plan.
+      <h1 className="font-display text-[36px] mb-2">Directory</h1>
+      <p className="text-foreground-soft mb-8 text-[15px]">
+        {rows.length} {rows.length === 1 ? "person" : "people"} in the archive.
       </p>
+      <PeopleDirectory
+        rows={rows}
+        graph={graph}
+        meId={session.user.personId}
+      />
     </div>
   );
 }

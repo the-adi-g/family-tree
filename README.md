@@ -17,16 +17,18 @@ The phased implementation plan lives at
 | 2     | DB schema + Drizzle migrations                 | ✅ done |
 | 3     | Kinship engine (TDD, 24 tests pass)            | ✅ done |
 | 4     | Auth + allowlist + roles + bootstrap           | ✅ done |
-| 5     | Person + relationship CRUD                     | ⏳ next |
-| 6     | Photo uploads via Vercel Blob                  | ⏳      |
-| 7     | Person detail + add/edit flows                 | ⏳      |
-| 8     | Search palette + people directory              | ⏳      |
-| 9     | Graph view                                     | ⏳      |
-| 10    | Compare two people                             | ⏳      |
-| 11    | Admin pages                                    | ⏳      |
-| 12    | Settings + first-login linking                 | ⏳      |
-| 13    | Backup script                                  | ⏳      |
-| 14    | E2E smoke tests + Vercel deploy                | ⏳      |
+| 5     | Person + relationship CRUD (5 integration tests, incl. Aditya scenario) | ✅ done |
+| 6     | Photo uploads via Vercel Blob                  | ✅ done |
+| 7     | Person detail + add/edit flows                 | ✅ done |
+| 8     | Search palette (Cmd+K) + people directory      | ✅ done |
+| 9     | Graph view (React Flow + dagre)                | ✅ done |
+| 10    | Compare two people                             | ✅ done |
+| 11    | Admin pages (invitations + audit log + linking)| ✅ done |
+| 12    | Settings + first-login linking                 | ✅ done |
+| 13    | Backup script (DB + blobs → timestamped folder)| ✅ done |
+| 14    | E2E smoke tests + Vercel deploy config         | ✅ done |
+
+**Status:** all 14 phases complete. `pnpm build` is green, `pnpm test` is green (29 passing tests). What remains is provisioning the live services (Postgres, Resend, Vercel Blob) and deploying.
 
 ## Local development
 
@@ -64,6 +66,26 @@ You can also run `pnpm bootstrap` to seed it proactively.
 
 If there are any issues, or you (or a relative) needs access:
 [owner@example.com](mailto:owner@example.com)
+
+## Deploy to Vercel
+
+1. Push this repo to GitHub.
+2. In Vercel: **Add New → Project**, import the repo.
+3. **Storage**: add a **Postgres** database (this auto-fills `DATABASE_URL`).
+4. **Storage**: add a **Blob** store (auto-fills `BLOB_READ_WRITE_TOKEN`).
+5. Add the remaining env vars from `.env.example`:
+   - `AUTH_SECRET` — `openssl rand -base64 32`
+   - `AUTH_RESEND_KEY` — from resend.com
+   - `AUTH_EMAIL_FROM` — a verified Resend sender, e.g. `Family Archive <noreply@yourdomain.com>`
+6. Deploy. The first build will fail to write to the empty DB — that's expected.
+7. Run the schema push and bootstrap from your local machine (with the
+   production `DATABASE_URL` exported):
+   ```sh
+   DATABASE_URL='<vercel postgres url>' pnpm db:push
+   DATABASE_URL='<vercel postgres url>' pnpm bootstrap
+   ```
+8. Visit the deployed URL, sign in as **owner@example.com**, and
+   start adding family.
 
 ## Tech
 

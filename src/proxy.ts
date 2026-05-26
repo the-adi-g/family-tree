@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth/config";
 
 const PUBLIC_PATHS = ["/login"];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Allow Next internals and auth API

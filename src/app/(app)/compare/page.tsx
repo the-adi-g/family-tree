@@ -1,14 +1,27 @@
-import { SectionLabel } from "@/components/design/Label";
+import { requireSession } from "@/lib/auth/roles";
+import { getFullGraph } from "@/lib/db/queries";
+import { ComparePanel } from "@/components/person/ComparePanel";
 
-export default function ComparePage() {
+export default async function ComparePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ a?: string; b?: string }>;
+}) {
+  await requireSession();
+  const sp = await searchParams;
+  const { graph, personById } = await getFullGraph();
+  const people = graph.persons
+    .map((p) => ({ id: p.id, displayName: personById[p.id]!.displayName }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
   return (
     <div>
-      <h1 className="font-display text-[36px] mb-6">Compare</h1>
-      <SectionLabel>Find a relationship</SectionLabel>
-      <p className="text-foreground-soft text-[15px] max-w-xl">
-        Pick any two people and see exactly how they&apos;re related. The
-        kinship engine is built (Phase 3); the UI lands in Phase 10.
+      <h1 className="font-display text-[36px] mb-2">Compare</h1>
+      <p className="text-foreground-soft mb-8 text-[15px] max-w-xl">
+        Pick any two people in the archive and see exactly how they&apos;re
+        related — and the path through the family that connects them.
       </p>
+      <ComparePanel graph={graph} people={people} initialA={sp.a} initialB={sp.b} />
     </div>
   );
 }

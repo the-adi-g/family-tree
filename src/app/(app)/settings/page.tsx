@@ -1,14 +1,22 @@
-import { SectionLabel } from "@/components/design/Label";
+import { requireSession } from "@/lib/auth/roles";
+import { db, schema } from "@/lib/db/client";
+import { SettingsForm } from "@/components/SettingsForm";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const session = await requireSession();
+  const persons = await db
+    .select({ id: schema.persons.id, displayName: schema.persons.displayName })
+    .from(schema.persons)
+    .orderBy(schema.persons.displayName);
+
   return (
     <div>
       <h1 className="font-display text-[36px] mb-6">Settings</h1>
-      <SectionLabel>Your account</SectionLabel>
-      <p className="text-foreground-soft text-[15px] max-w-xl">
-        Link your account to a person node, adjust theme, etc. Lands in Phase
-        12 of the plan.
-      </p>
+      <SettingsForm
+        email={session.user.email ?? ""}
+        currentPersonId={session.user.personId}
+        persons={persons}
+      />
     </div>
   );
 }
