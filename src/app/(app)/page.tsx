@@ -1,109 +1,88 @@
+import { requireSession } from "@/lib/auth/roles";
+import { countPersons, getFullGraph, getPerson } from "@/lib/db/queries";
+import { PersonDetail } from "@/components/person/PersonDetail";
 import { Card } from "@/components/design/Card";
-import { SectionLabel } from "@/components/design/Label";
 import { Button } from "@/components/design/Button";
+import { SectionLabel } from "@/components/design/Label";
 import Link from "next/link";
 
-export default function HomePage() {
-  return (
-    <div className="flex flex-col gap-12">
-      <header className="flex flex-col gap-3 max-w-2xl">
-        <span className="small-caps">Welcome</span>
-        <h1
-          className="font-display text-[44px] md:text-[56px] leading-[1.04] tracking-tight"
-          style={{ fontVariationSettings: "'opsz' 144, 'SOFT' 50" }}
-        >
-          A quiet place to keep <em className="italic font-light">everyone</em>{" "}
-          who matters.
-        </h1>
-        <p className="text-foreground-soft text-[16px] leading-relaxed max-w-xl mt-2">
-          Search a name, follow a thread, calculate how exactly you&apos;re
-          related to someone you&apos;ve only ever met at weddings. This is your
-          family&apos;s private archive.
-        </p>
-      </header>
+export default async function HomePage() {
+  const session = await requireSession();
+  const total = await countPersons();
 
-      <section>
-        <SectionLabel>You</SectionLabel>
-        <Card className="p-6 flex items-center gap-5">
-          <div
-            className="h-16 w-16 rounded-[8px] grid place-items-center font-display text-[22px] tabular"
-            style={{
-              background: "var(--photo-tint)",
-              color: "var(--foreground-soft)",
-              border: "1px solid var(--rule)",
-            }}
+  // Empty database — prompt to seed
+  if (total === 0) {
+    return (
+      <div className="flex flex-col gap-10 max-w-2xl">
+        <header className="flex flex-col gap-3">
+          <span className="small-caps">Welcome</span>
+          <h1
+            className="font-display text-[56px] leading-[1.04] tracking-tight"
+            style={{ fontVariationSettings: "'opsz' 144, 'SOFT' 50" }}
           >
-            AG
-          </div>
-          <div className="flex-1">
-            <div className="font-display text-[22px] leading-tight">
-              Link your account
-            </div>
-            <p className="text-foreground-soft text-[14px] mt-0.5">
-              Pick which person in the tree is you — so the app can tell you how
-              you&apos;re related to everyone else.
-            </p>
-          </div>
+            <span className="italic font-light">An empty</span> archive.
+          </h1>
+          <p className="text-foreground-soft text-[16px] leading-relaxed">
+            The first person you add becomes the seed of the tree — usually
+            yourself. Everyone else connects through this person.
+          </p>
+        </header>
+        <Card className="p-6">
+          <Link href="/person/new">
+            <Button size="lg">Add the first person</Button>
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+
+  // Person-centered home: show the user's own node
+  const isAdmin = session.user.role === "admin";
+  const meId = session.user.personId;
+
+  if (!meId) {
+    return (
+      <div className="flex flex-col gap-10 max-w-2xl">
+        <header className="flex flex-col gap-3">
+          <span className="small-caps">Welcome</span>
+          <h1 className="font-display text-[44px] leading-[1.05] tracking-tight">
+            Pick which person is <em className="italic font-light">you</em>.
+          </h1>
+          <p className="text-foreground-soft text-[16px] leading-relaxed">
+            Your account isn&apos;t linked to a person in the tree yet. Link it
+            so the archive can show you live relationship labels.
+          </p>
+        </header>
+        <Card className="p-6">
           <Link href="/settings">
-            <Button variant="secondary">Open Settings</Button>
+            <Button>Link your account</Button>
           </Link>
         </Card>
-      </section>
+      </div>
+    );
+  }
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-5">
-          <SectionLabel>Directory</SectionLabel>
-          <p className="text-foreground-soft text-[14px] leading-relaxed">
-            Every person in the family, in one searchable list.
-          </p>
-          <Link
-            href="/people"
-            className="inline-block mt-3 text-[13px] text-accent hover:text-accent-hover"
-          >
-            Browse →
-          </Link>
-        </Card>
-        <Card className="p-5">
-          <SectionLabel>Tree</SectionLabel>
-          <p className="text-foreground-soft text-[14px] leading-relaxed">
-            See the shape of the whole family at a glance. Pan, zoom, and focus
-            on any branch.
-          </p>
-          <Link
-            href="/tree"
-            className="inline-block mt-3 text-[13px] text-accent hover:text-accent-hover"
-          >
-            Visit →
-          </Link>
-        </Card>
-        <Card className="p-5">
-          <SectionLabel>Compare</SectionLabel>
-          <p className="text-foreground-soft text-[14px] leading-relaxed">
-            Pick any two people and find out exactly how they&apos;re related.
-          </p>
-          <Link
-            href="/compare"
-            className="inline-block mt-3 text-[13px] text-accent hover:text-accent-hover"
-          >
-            Compare →
-          </Link>
-        </Card>
-      </section>
-
-      <section className="border-t border-rule pt-8">
-        <SectionLabel>Need help?</SectionLabel>
-        <p className="text-foreground-soft text-[15px] leading-relaxed max-w-xl">
-          If there are any issues, or if you or a relative needs access, please
-          reach out:{" "}
-          <a
-            href="mailto:owner@example.com"
-            className="text-accent hover:text-accent-hover underline-offset-2 hover:underline"
-          >
-            owner@example.com
-          </a>
-          .
+  const me = await getPerson(meId);
+  if (!me) {
+    return (
+      <div className="max-w-xl">
+        <SectionLabel>Account link broken</SectionLabel>
+        <p className="text-foreground-soft">
+          Your linked person has been deleted. Update your settings to relink.
         </p>
-      </section>
-    </div>
+        <Link href="/settings" className="text-accent mt-3 inline-block">
+          Open settings →
+        </Link>
+      </div>
+    );
+  }
+  const { graph } = await getFullGraph();
+  return (
+    <PersonDetail
+      person={me}
+      graph={graph}
+      meId={meId}
+      isAdmin={isAdmin}
+    />
   );
 }

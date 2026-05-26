@@ -37,6 +37,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.4.6",
     "@playwright/test": "^1.49.1",
     "@tailwindcss/postcss": "^4",
     "@types/dagre": "^0.7.52",

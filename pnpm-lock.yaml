@@ -37,7 +37,7 @@ importers:
         version: 17.4.2
       drizzle-orm:
         specifier: ^0.38.3
-        version: 0.38.4(@types/react@19.2.15)(postgres@3.4.9)(react@19.2.4)
+        version: 0.38.4(@electric-sql/pglite@0.4.6)(@types/react@19.2.15)(postgres@3.4.9)(react@19.2.4)
       next:
         specifier: 16.2.6
         version: 16.2.6(@babel/core@7.29.7)(@playwright/test@1.60.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -63,6 +63,9 @@ importers:
         specifier: ^3.24.1
         version: 3.25.76
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.4.6
+        version: 0.4.6
       '@playwright/test':
         specifier: ^1.49.1
         version: 1.60.0
@@ -228,6 +231,9 @@ packages:
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
+
+  '@electric-sql/pglite@0.4.6':
+    resolution: {integrity: sha512-qmlmfN8UyKCee35qkV0r/MBp+Znl8FjBz7OpoglNvww3GJpw0/DLP0o1ZymvLNmcD5DTLOQdzKPtF8Hd3mdl1w==}
 
   '@emnapi/core@1.10.0':
     resolution: {integrity: sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==}
@@ -3859,6 +3865,8 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
+  '@electric-sql/pglite@0.4.6': {}
+
   '@emnapi/core@1.10.0':
     dependencies:
       '@emnapi/wasi-threads': 1.2.1
@@ -5391,8 +5399,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  drizzle-orm@0.38.4(@types/react@19.2.15)(postgres@3.4.9)(react@19.2.4):
+  drizzle-orm@0.38.4(@electric-sql/pglite@0.4.6)(@types/react@19.2.15)(postgres@3.4.9)(react@19.2.4):
     optionalDependencies:
+      '@electric-sql/pglite': 0.4.6
       '@types/react': 19.2.15
       postgres: 3.4.9
       react: 19.2.4
