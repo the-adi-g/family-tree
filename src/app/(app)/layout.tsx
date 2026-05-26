@@ -1,13 +1,18 @@
 import { TopBar } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { requireSession } from "@/lib/auth/roles";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  // isAdmin will come from the session once auth lands in Phase 4.
-  const isAdmin = true;
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await requireSession();
+  const isAdmin = session.user.role === "admin";
 
   return (
     <div className="flex-1 flex flex-col min-h-screen">
-      <TopBar />
+      <TopBar userEmail={session.user.email ?? null} />
       <div className="flex-1 max-w-[1180px] w-full mx-auto px-6 flex gap-8">
         <Sidebar isAdmin={isAdmin} />
         <main className="flex-1 py-10 page-fade">{children}</main>
