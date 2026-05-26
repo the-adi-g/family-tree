@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Family Archive
 
-## Getting Started
+A private family tree web app — search-first, with a person-centered detail
+view, a visual graph, and a full kinship calculator. Built with Next.js,
+deployed on Vercel.
 
-First, run the development server:
+The full design is in
+[`docs/superpowers/specs/2026-05-26-familytree-design.md`](docs/superpowers/specs/2026-05-26-familytree-design.md).
+The phased implementation plan lives at
+`~/.claude/plans/tingly-munching-flamingo.md`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Status
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| 1     | Scaffolding + archival-editorial design system | ✅ done |
+| 2     | DB schema + Drizzle migrations                 | ✅ done |
+| 3     | Kinship engine (TDD, 24 tests pass)            | ✅ done |
+| 4     | Auth + allowlist + roles + bootstrap           | ✅ done |
+| 5     | Person + relationship CRUD                     | ⏳ next |
+| 6     | Photo uploads via Vercel Blob                  | ⏳      |
+| 7     | Person detail + add/edit flows                 | ⏳      |
+| 8     | Search palette + people directory              | ⏳      |
+| 9     | Graph view                                     | ⏳      |
+| 10    | Compare two people                             | ⏳      |
+| 11    | Admin pages                                    | ⏳      |
+| 12    | Settings + first-login linking                 | ⏳      |
+| 13    | Backup script                                  | ⏳      |
+| 14    | E2E smoke tests + Vercel deploy                | ⏳      |
+
+## Local development
+
+```sh
+pnpm install
+
+cp .env.example .env.local
+# In .env.local set at minimum:
+#   DATABASE_URL     (Vercel Postgres / Neon dev branch)
+#   AUTH_SECRET      (openssl rand -base64 32)
+#   AUTH_RESEND_KEY  (https://resend.com)
+#   AUTH_EMAIL_FROM  (a verified Resend sender)
+
+pnpm db:generate        # generate migration SQL (already committed for the initial schema)
+pnpm db:push            # apply schema to the DB
+pnpm bootstrap          # seed the owner email + person (idempotent)
+
+pnpm dev                # http://localhost:3000
+pnpm test               # kinship + integration tests
+pnpm exec tsc --noEmit  # typecheck
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Owner
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The app is hard-coded with one permanent admin:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **owner@example.com**
 
-## Learn More
+This email always passes the allowlist gate, even with an empty
+`invited_emails` table. On first sign-in, a `persons` row for **Aditya Gupta
+(DOB 2000-01-01)** is created and linked to the user account automatically.
+You can also run `pnpm bootstrap` to seed it proactively.
 
-To learn more about Next.js, take a look at the following resources:
+## Contact
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+If there are any issues, or you (or a relative) needs access:
+[owner@example.com](mailto:owner@example.com)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tech
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 · Tailwind 4 · TypeScript · Drizzle ORM · Vercel Postgres ·
+NextAuth v5 (magic-link via Resend) · Vercel Blob · React Flow + dagre ·
+Vitest · Playwright.

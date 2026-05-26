@@ -2,7 +2,8 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import Resend from "next-auth/providers/resend";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db, schema } from "@/lib/db/client";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { isOwnerEmail, OWNER_SEED_PERSON } from "@/lib/constants";
 
 declare module "next-auth" {
   interface Session {
@@ -32,12 +33,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // emails (no enumeration).
       async sendVerificationRequest({ identifier, url, provider }) {
         const email = identifier.toLowerCase().trim();
-        const allowed = await db
-          .select()
-          .from(schema.invitedEmails)
-          .where(eq(schema.invitedEmails.email, email))
-          .limit(1);
-        if (allowed.length === 0) return;
+        if (!isOwnerEmail(email)) {
+          const allowed = await db
+            .select()
+            .from(schema.invitedEmails)
+            .where(eq(schema.invitedEmails.email, email))
+            .limit(1);
+          if (allowed.length === 0) return;
+        }
 
         const resend = await import("resend");
         const client = new resend.Resend(provider.apiKey as string);
@@ -56,16 +59,61 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   },
   callbacks: {
     async signIn({ user }) {
-      // Belt + suspenders: deny sign-in if the email is not on the allowlist.
+      // Belt + suspenders: deny sign-in if the email is not on the allowlist,
+      // except for the hard-coded owner (always admin).
       if (!user.email) return false;
       const email = user.email.toLowerCase().trim();
+      if (isOwnerEmail(email)) {
+        if (user.id) {
+          // Ensure admin role, and link to the seed Aditya person (creating
+          // it if it doesn't exist yet).
+          const u = await db
+            .select()
+            .from(schema.users)
+            .where(eq(schema.users.id, user.id as string))
+            .limit(1);
+          let personId = u[0]?.personId ?? null;
+          if (!personId) {
+            const existing = await db
+              .select()
+              .from(schema.persons)
+              .where(
+                and(
+                  eq(schema.persons.firstName, OWNER_SEED_PERSON.firstName),
+                  eq(schema.persons.lastName, OWNER_SEED_PERSON.lastName),
+                ),
+              )
+              .limit(1);
+            if (existing.length > 0) {
+              personId = existing[0]!.id;
+            } else {
+              const inserted = await db
+                .insert(schema.persons)
+                .values({
+                  firstName: OWNER_SEED_PERSON.firstName,
+                  lastName: OWNER_SEED_PERSON.lastName,
+                  displayName: OWNER_SEED_PERSON.displayName,
+                  gender: OWNER_SEED_PERSON.gender,
+                  dob: OWNER_SEED_PERSON.dob,
+                  isLiving: OWNER_SEED_PERSON.isLiving,
+                })
+                .returning({ id: schema.persons.id });
+              personId = inserted[0]!.id;
+            }
+          }
+          await db
+            .update(schema.users)
+            .set({ role: "admin", personId })
+            .where(eq(schema.users.id, user.id as string));
+        }
+        return true;
+      }
       const allowed = await db
         .select()
         .from(schema.invitedEmails)
         .where(eq(schema.invitedEmails.email, email))
         .limit(1);
       if (allowed.length === 0) return false;
-      // Apply role from the allowlist on first sign-in.
       if (user.id) {
         await db
           .update(schema.users)
