@@ -69,16 +69,38 @@ export function ComparePanel({
         <Card className="p-8">
           <SectionLabel>Relationship</SectionLabel>
           <h2 className="font-display text-[28px] mt-2 leading-tight">
-            <Link href={`/person/${computedFor.a}`} className="hover:text-accent">
-              {aPerson.displayName}
-            </Link>{" "}
-            <span className="italic font-light">is the</span>{" "}
-            <span className="text-accent">{result.label}</span>{" "}
-            <span className="italic font-light">of</span>{" "}
-            <Link href={`/person/${computedFor.b}`} className="hover:text-accent">
-              {bPerson.displayName}
-            </Link>
-            .
+            {result.kind === "self" ? (
+              <>
+                <Link href={`/person/${computedFor.a}`} className="hover:text-accent">
+                  {aPerson.displayName}
+                </Link>{" "}
+                <span className="italic font-light">is the same person.</span>
+              </>
+            ) : result.kind === "unrelated" ? (
+              <>
+                <Link href={`/person/${computedFor.a}`} className="hover:text-accent">
+                  {aPerson.displayName}
+                </Link>{" "}
+                <span className="italic font-light">and</span>{" "}
+                <Link href={`/person/${computedFor.b}`} className="hover:text-accent">
+                  {bPerson.displayName}
+                </Link>{" "}
+                <span className="italic font-light">are not related.</span>
+              </>
+            ) : (
+              <>
+                <Link href={`/person/${computedFor.b}`} className="hover:text-accent">
+                  {bPerson.displayName}
+                </Link>{" "}
+                <span className="italic font-light">is</span>{" "}
+                <Link href={`/person/${computedFor.a}`} className="hover:text-accent">
+                  {aPerson.displayName}
+                </Link>
+                <span className="italic font-light">&rsquo;s</span>{" "}
+                <span className="text-accent">{result.label}</span>
+                <span className="italic font-light">.</span>
+              </>
+            )}
           </h2>
           {result.path.nodes.length > 1 && (
             <div className="mt-6 flex flex-wrap items-center gap-1.5 text-[13px]">

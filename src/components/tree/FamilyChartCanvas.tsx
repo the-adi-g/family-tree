@@ -139,17 +139,17 @@ export function FamilyChartCanvas({
         const aPrev = compareARef.current;
         if (e.shiftKey && aPrev && aPrev !== id) {
           const rel = relationship(idx, aPrev, id);
-          const personA = personById[aPrev];
-          const personB = personById[id];
+          const nameA = personById[aPrev]?.displayName ?? aPrev;
+          const nameB = personById[id]?.displayName ?? id;
           const pathLabels = rel.path.nodes.map(
             (nid) => personById[nid]?.displayName ?? nid,
           );
-          setCompare({
-            aId: aPrev,
-            bId: id,
-            label: `${personA?.displayName ?? aPrev} ${rel.label === "self" ? "is" : "is the"} ${rel.label} of ${personB?.displayName ?? id}`,
-            pathLabels,
-          });
+          let label: string;
+          if (rel.kind === "self") label = `${nameA} is the same person.`;
+          else if (rel.kind === "unrelated")
+            label = `${nameA} and ${nameB} are not related.`;
+          else label = `${nameB} is ${nameA}'s ${rel.label}.`;
+          setCompare({ aId: aPrev, bId: id, label, pathLabels });
           return;
         }
         setCompareA(id);

@@ -21,7 +21,7 @@ export function PhotoUpload({
     setBusy(true);
     try {
       const compressed = await imageCompression(file, {
-        maxSizeMB: 0.5,
+        maxSizeMB: 2,
         maxWidthOrHeight: 1600,
         useWebWorker: true,
       });
