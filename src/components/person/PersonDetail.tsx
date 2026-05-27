@@ -1,13 +1,13 @@
 import { PersonCard } from "./PersonCard";
 import { SectionLabel } from "@/components/design/Label";
-import { Button } from "@/components/design/Button";
 import {
   relationship as computeRel,
   indexGraph,
   type FamilyGraph,
-  type IndexedGraph,
 } from "@/lib/kinship";
 import Link from "next/link";
+import { Button } from "@/components/design/Button";
+import { LinkExistingForm } from "./LinkExistingForm";
 
 interface FullPerson {
   id: string;
@@ -33,11 +33,6 @@ export interface PersonDetailProps {
   /** The logged-in user's personId, if linked — used for "relationship to me" */
   meId: string | null;
   isAdmin: boolean;
-}
-
-function relCard(idx: IndexedGraph, person: FullPerson, fromId: string) {
-  const rel = computeRel(idx, fromId, person.id);
-  return rel.label;
 }
 
 export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps) {
@@ -124,13 +119,6 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
             </div>
           )}
         </div>
-        {isAdmin && (
-          <Link href={`/person/${person.id}/edit`}>
-            <Button variant="secondary" size="sm">
-              Edit
-            </Button>
-          </Link>
-        )}
       </header>
 
       {/* Parents */}
@@ -141,6 +129,8 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
             {parents.map(({ id, kind }) => {
               const p = meta(id);
               if (!p) return null;
+              const meRel =
+                meId && meId !== id ? computeRel(idx, meId, id).label : null;
               return (
                 <PersonCard
                   key={id}
@@ -148,11 +138,7 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
                   displayName={p.displayName ?? id}
                   isPlaceholder={p.isPlaceholder}
                   relationship={
-                    meId
-                      ? relCard(idx, person, meId)
-                      : kind === "adoptive"
-                        ? "adoptive"
-                        : null
+                    meRel ?? (kind === "adoptive" ? "adoptive" : null)
                   }
                 />
               );
@@ -166,14 +152,19 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
         <section>
           <SectionLabel count={siblings.length}>Siblings</SectionLabel>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {siblings.map((s) => (
-              <PersonCard
-                key={s.id}
-                id={s.id}
-                displayName={s.displayName ?? s.id}
-                isPlaceholder={s.isPlaceholder}
-              />
-            ))}
+            {siblings.map((s) => {
+              const meRel =
+                meId && meId !== s.id ? computeRel(idx, meId, s.id).label : null;
+              return (
+                <PersonCard
+                  key={s.id}
+                  id={s.id}
+                  displayName={s.displayName ?? s.id}
+                  isPlaceholder={s.isPlaceholder}
+                  relationship={meRel}
+                />
+              );
+            })}
           </div>
         </section>
       )}
@@ -216,13 +207,17 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
             {children.map(({ id, kind }) => {
               const p = meta(id);
               if (!p) return null;
+              const meRel =
+                meId && meId !== id ? computeRel(idx, meId, id).label : null;
               return (
                 <PersonCard
                   key={id}
                   id={id}
                   displayName={p.displayName ?? id}
                   isPlaceholder={p.isPlaceholder}
-                  relationship={kind === "adoptive" ? "adoptive" : null}
+                  relationship={
+                    meRel ?? (kind === "adoptive" ? "adoptive" : null)
+                  }
                 />
               );
             })}
@@ -240,23 +235,32 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
         </section>
       )}
 
-      {/* Empty-state add buttons */}
+      {/* Admin actions */}
       {isAdmin && (
-        <section className="border-t border-rule pt-6 flex flex-wrap gap-2 text-[13px]">
-          <span className="small-caps mr-2 self-center">Add</span>
-          <Link href={`/person/new?connect=${person.id}&kind=parent`}>
-            <Button variant="ghost" size="sm">+ Parent</Button>
-          </Link>
-          <Link href={`/person/new?connect=${person.id}&kind=child`}>
-            <Button variant="ghost" size="sm">+ Child</Button>
-          </Link>
-          <Link href={`/person/new?connect=${person.id}&kind=spouse`}>
-            <Button variant="ghost" size="sm">+ Spouse</Button>
-          </Link>
-          <Link href={`/person/new?connect=${person.id}&kind=sibling`}>
-            <Button variant="ghost" size="sm">+ Sibling</Button>
-          </Link>
-        </section>
+        <>
+          <section className="border-t border-rule pt-6 flex flex-wrap gap-2 text-[13px]">
+            <span className="small-caps mr-2 self-center">Add new</span>
+            <Link href={`/person/new?connect=${person.id}&kind=parent`}>
+              <Button variant="ghost" size="sm">+ Parent</Button>
+            </Link>
+            <Link href={`/person/new?connect=${person.id}&kind=child`}>
+              <Button variant="ghost" size="sm">+ Child</Button>
+            </Link>
+            <Link href={`/person/new?connect=${person.id}&kind=spouse`}>
+              <Button variant="ghost" size="sm">+ Spouse</Button>
+            </Link>
+            <Link href={`/person/new?connect=${person.id}&kind=sibling`}>
+              <Button variant="ghost" size="sm">+ Sibling</Button>
+            </Link>
+          </section>
+          <LinkExistingForm
+            personId={person.id}
+            others={graph.persons
+              .filter((p) => p.id !== person.id)
+              .map((p) => ({ id: p.id, displayName: p.displayName ?? p.id }))
+              .sort((a, b) => a.displayName.localeCompare(b.displayName))}
+          />
+        </>
       )}
     </article>
   );

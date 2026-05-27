@@ -13,6 +13,13 @@ export default async function NewPersonPage({
     .select({
       id: schema.persons.id,
       displayName: schema.persons.displayName,
+      firstName: schema.persons.firstName,
+      lastName: schema.persons.lastName,
+      nickname: schema.persons.nickname,
+      maidenName: schema.persons.maidenName,
+      dob: schema.persons.dob,
+      dod: schema.persons.dod,
+      photoUrl: schema.persons.photoUrl,
     })
     .from(schema.persons)
     .orderBy(schema.persons.displayName);
@@ -24,7 +31,7 @@ export default async function NewPersonPage({
     : undefined;
 
   return (
-    <div>
+    <div className="max-w-[1080px] mx-auto">
       <h1 className="font-display text-[36px] mb-2">Add a person</h1>
       {isSeed && (
         <p className="text-foreground-soft mb-6 max-w-xl text-[15px]">

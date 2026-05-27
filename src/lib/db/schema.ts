@@ -195,18 +195,6 @@ export const sessions = pgTable("sessions", {
   expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
 });
 
-export const verificationTokens = pgTable(
-  "verificationToken",
-  {
-    identifier: text("identifier").notNull(),
-    token: text("token").notNull(),
-    expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
-  },
-  (t) => ({
-    pk: primaryKey({ columns: [t.identifier, t.token] }),
-  }),
-);
-
 /* ───────── Allowlist ───────── */
 
 export const invitedEmails = pgTable("invited_emails", {
@@ -216,6 +204,17 @@ export const invitedEmails = pgTable("invited_emails", {
     onDelete: "set null",
   }),
   invitedAt: timestamp("invited_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/* ───────── Pending access requests ───────── */
+
+export const accessRequests = pgTable("access_requests", {
+  email: text("email").primaryKey(),
+  name: text("name"),
+  image: text("image"),
+  requestedAt: timestamp("requested_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
@@ -269,4 +268,5 @@ export type ParentChild = typeof parentChild.$inferSelect;
 export type Partnership = typeof partnerships.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type InvitedEmail = typeof invitedEmails.$inferSelect;
+export type AccessRequest = typeof accessRequests.$inferSelect;
 export type AuditLogEntry = typeof auditLog.$inferSelect;

@@ -10,7 +10,7 @@ export default async function SettingsPage() {
     .orderBy(schema.persons.displayName);
 
   return (
-    <div>
+    <div className="max-w-[1080px] mx-auto">
       <h1 className="font-display text-[36px] mb-6">Settings</h1>
       <SettingsForm
         email={session.user.email ?? ""}

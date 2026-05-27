@@ -5,12 +5,13 @@ import { indexGraph, relationship, type FamilyGraph } from "@/lib/kinship";
 import { Button } from "@/components/design/Button";
 import { SectionLabel } from "@/components/design/Label";
 import { Card } from "@/components/design/Card";
+import {
+  PersonCombobox,
+  type ComboboxPerson,
+} from "@/components/person/PersonCombobox";
 import Link from "next/link";
 
-interface PersonRef {
-  id: string;
-  displayName: string;
-}
+type PersonRef = ComboboxPerson;
 
 export function ComparePanel({
   graph,
@@ -42,11 +43,23 @@ export function ComparePanel({
   return (
     <div className="flex flex-col gap-10 max-w-3xl">
       <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr,auto] gap-4 md:items-end">
-        <PersonPicker label="Person A" value={aId} onChange={setAId} people={people} />
+        <PersonPicker
+          label="Person A"
+          value={aId}
+          onChange={setAId}
+          people={people}
+          excludeIds={bId ? [bId] : []}
+        />
         <span className="hidden md:block font-display italic text-foreground-faint pb-2.5">
           and
         </span>
-        <PersonPicker label="Person B" value={bId} onChange={setBId} people={people} />
+        <PersonPicker
+          label="Person B"
+          value={bId}
+          onChange={setBId}
+          people={people}
+          excludeIds={aId ? [aId] : []}
+        />
         <Button onClick={compute} disabled={!aId || !bId || aId === bId}>
           Compute
         </Button>
@@ -105,27 +118,24 @@ function PersonPicker({
   value,
   onChange,
   people,
+  excludeIds,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   people: PersonRef[];
+  excludeIds?: string[];
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label className="small-caps">{label}</label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.currentTarget.value)}
-        className="h-10 px-2 bg-transparent border-b border-rule focus:border-accent focus:outline-none text-[15px]"
-      >
-        <option value="">— pick —</option>
-        {people.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.displayName}
-          </option>
-        ))}
-      </select>
+      <PersonCombobox
+        people={people}
+        value={value || null}
+        onChange={(v) => onChange(v ?? "")}
+        placeholder="— pick —"
+        excludeIds={excludeIds}
+      />
     </div>
   );
 }

@@ -1,94 +1,141 @@
-# The Family Archive
+# Khaandaan
 
-A private family tree web app — search-first, with a person-centered detail
-view, a visual graph, and a full kinship calculator. Built with Next.js,
-deployed on Vercel.
+A private family-tree web app — search-first, with a person-centered detail
+view, an interactive graph, and a kinship calculator. Built with Next.js 16,
+Drizzle + Postgres, and NextAuth.
 
-The full design is in
-[`docs/superpowers/specs/2026-05-26-familytree-design.md`](docs/superpowers/specs/2026-05-26-familytree-design.md).
-The phased implementation plan lives at
-`~/.claude/plans/tingly-munching-flamingo.md`.
+The home page renders the tree centered on **you**. Each node has hover
+affordances to add a parent, child, spouse, or sibling — so the tree grows
+straight from the canvas. People in the tree do **not** need their own
+accounts; one admin can add records for many.
 
-## Status
+## Stack
 
-| Phase | Description | Status |
-|-------|-------------|--------|
-| 1     | Scaffolding + archival-editorial design system | ✅ done |
-| 2     | DB schema + Drizzle migrations                 | ✅ done |
-| 3     | Kinship engine (TDD, 24 tests pass)            | ✅ done |
-| 4     | Auth + allowlist + roles + bootstrap           | ✅ done |
-| 5     | Person + relationship CRUD (5 integration tests, incl. Aditya scenario) | ✅ done |
-| 6     | Photo uploads via Vercel Blob                  | ✅ done |
-| 7     | Person detail + add/edit flows                 | ✅ done |
-| 8     | Search palette (Cmd+K) + people directory      | ✅ done |
-| 9     | Graph view (React Flow + dagre)                | ✅ done |
-| 10    | Compare two people                             | ✅ done |
-| 11    | Admin pages (invitations + audit log + linking)| ✅ done |
-| 12    | Settings + first-login linking                 | ✅ done |
-| 13    | Backup script (DB + blobs → timestamped folder)| ✅ done |
-| 14    | E2E smoke tests + Vercel deploy config         | ✅ done |
+Next.js 16 · React 19 · TypeScript · Tailwind 4 · Drizzle ORM · Postgres ·
+NextAuth v5 (Google OAuth + dev Credentials) · Vercel Blob (photos) ·
+React Flow + dagre · Vitest · Playwright.
 
-**Status:** all 14 phases complete. `pnpm build` is green, `pnpm test` is green (29 passing tests). What remains is provisioning the live services (Postgres, Resend, Vercel Blob) and deploying.
+## Access model
+
+Two layers, both admin-controlled:
+
+1. **Owner.** Hard-coded as `owner@example.com`. Always admin, always
+   allowed, automatically linked to Aditya's node.
+2. **Allowlist.** `invited_emails` table. Anyone on the list can sign in with
+   Google at the role specified.
+3. **Pending requests.** Anyone who tries Google sign-in *not* on the
+   allowlist is recorded in `access_requests`. The owner sees them in
+   **Admin → Pending** with their Google profile and one-click approves as
+   viewer or admin (or denies).
+
+This means: **the URL is not the secret.** Only people you've added (or
+explicitly approved) can sign in.
 
 ## Local development
 
+### 1. Start Postgres in Docker
+
 ```sh
-pnpm install
-
-cp .env.example .env.local
-# In .env.local set at minimum:
-#   DATABASE_URL     (Vercel Postgres / Neon dev branch)
-#   AUTH_SECRET      (openssl rand -base64 32)
-#   AUTH_RESEND_KEY  (https://resend.com)
-#   AUTH_EMAIL_FROM  (a verified Resend sender)
-
-pnpm db:generate        # generate migration SQL (already committed for the initial schema)
-pnpm db:push            # apply schema to the DB
-pnpm bootstrap          # seed the owner email + person (idempotent)
-
-pnpm dev                # http://localhost:3000
-pnpm test               # kinship + integration tests
-pnpm exec tsc --noEmit  # typecheck
+docker run --name khaandaan-pg \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 5432:5432 \
+  -d postgres:16
 ```
 
-## Owner
+(Subsequent sessions: `docker start khaandaan-pg`.)
 
-The app is hard-coded with one permanent admin:
+### 2. Install + env
 
-- **owner@example.com**
+```sh
+pnpm install
+cp .env.example .env.local
+```
 
-This email always passes the allowlist gate, even with an empty
-`invited_emails` table. On first sign-in, a `persons` row for **Aditya Gupta
-(DOB 2000-01-01)** is created and linked to the user account automatically.
-You can also run `pnpm bootstrap` to seed it proactively.
+`.env.local` ships with working defaults for the DB and the dev sign-in
+flow. To test the **real Google flow locally**, fill in `AUTH_GOOGLE_ID` /
+`AUTH_GOOGLE_SECRET` (see "Create a Google OAuth client" below) and add
+`http://localhost:3000/api/auth/callback/google` to the client's authorized
+redirect URIs.
+
+### 3. Schema + seed
+
+```sh
+pnpm db:push        # apply schema to local Postgres
+pnpm bootstrap      # seed admin + the 4 hard-coded family members
+```
+
+Seeds **Aditya, Ravi, Meera, Priya** with Ravi+Meera married and both as
+parents of Aditya and Priya — edit `src/lib/constants.ts` to change.
+
+### 4. Run
+
+```sh
+pnpm dev            # http://localhost:3000
+```
+
+On `/login`:
+- **Sign in with Google** — uses Google OAuth (needs the env vars).
+- **Dev sign-in (local only)** — type any email, no password. Visible only
+  when `NODE_ENV !== "production"`. The same allowlist gate applies: as
+  Aditya you're in immediately; any other email lands in **Admin → Pending**.
+
+### 5. Tests + typecheck
+
+```sh
+pnpm test                # vitest (kinship + integration)
+pnpm exec tsc --noEmit   # typecheck
+pnpm test:e2e            # playwright smoke (needs dev server)
+```
+
+## Create a Google OAuth client
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) → create
+   (or pick) a project.
+2. **APIs & Services → OAuth consent screen** → External → fill the basics
+   (app name "Khaandaan", support email = your email).
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** →
+   Application type *Web application*.
+4. **Authorized redirect URIs:** add both of these:
+   - `http://localhost:3000/api/auth/callback/google`
+   - `https://<your-vercel-domain>/api/auth/callback/google`
+5. Copy **Client ID** and **Client secret** into `AUTH_GOOGLE_ID` /
+   `AUTH_GOOGLE_SECRET`.
+
+## Production deployment (Vercel)
+
+### 1. Push to GitHub + import in Vercel
+
+**Add New → Project**, import the repo.
+
+### 2. Provision Postgres + Blob
+
+- **Storage → Add → Postgres** → auto-injects `DATABASE_URL`.
+- **Storage → Add → Blob** → auto-injects `BLOB_READ_WRITE_TOKEN`.
+
+### 3. Set env vars (all environments)
+
+| key                     | value                                                |
+| ----------------------- | ---------------------------------------------------- |
+| `AUTH_SECRET`           | `openssl rand -base64 32` (different from dev)       |
+| `AUTH_GOOGLE_ID`        | Google OAuth client ID                               |
+| `AUTH_GOOGLE_SECRET`    | Google OAuth client secret                           |
+| `BOOTSTRAP_ADMIN_EMAIL` | `owner@example.com`                        |
+
+### 4. First deploy + bootstrap
+
+```sh
+vercel env pull .env.production.local
+DATABASE_URL='<from .env.production.local>' pnpm db:push
+DATABASE_URL='<from .env.production.local>' pnpm bootstrap
+```
+
+### 5. Sign in
+
+Visit the deploy URL → **Sign in with Google** → as `owner@example.com`
+you're in immediately. From **Admin → Invitations** pre-invite known
+relatives; anyone else who signs in lands in **Admin → Pending** for your
+review.
 
 ## Contact
 
-If there are any issues, or you (or a relative) needs access:
 [owner@example.com](mailto:owner@example.com)
-
-## Deploy to Vercel
-
-1. Push this repo to GitHub.
-2. In Vercel: **Add New → Project**, import the repo.
-3. **Storage**: add a **Postgres** database (this auto-fills `DATABASE_URL`).
-4. **Storage**: add a **Blob** store (auto-fills `BLOB_READ_WRITE_TOKEN`).
-5. Add the remaining env vars from `.env.example`:
-   - `AUTH_SECRET` — `openssl rand -base64 32`
-   - `AUTH_RESEND_KEY` — from resend.com
-   - `AUTH_EMAIL_FROM` — a verified Resend sender, e.g. `Family Archive <noreply@yourdomain.com>`
-6. Deploy. The first build will fail to write to the empty DB — that's expected.
-7. Run the schema push and bootstrap from your local machine (with the
-   production `DATABASE_URL` exported):
-   ```sh
-   DATABASE_URL='<vercel postgres url>' pnpm db:push
-   DATABASE_URL='<vercel postgres url>' pnpm bootstrap
-   ```
-8. Visit the deployed URL, sign in as **owner@example.com**, and
-   start adding family.
-
-## Tech
-
-Next.js 16 · Tailwind 4 · TypeScript · Drizzle ORM · Vercel Postgres ·
-NextAuth v5 (magic-link via Resend) · Vercel Blob · React Flow + dagre ·
-Vitest · Playwright.

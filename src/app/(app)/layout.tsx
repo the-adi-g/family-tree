@@ -35,13 +35,13 @@ export default async function AppLayout({
         meId={session.user.personId}
         people={people}
       />
-      <div className="flex-1 max-w-[1180px] w-full mx-auto px-6 flex gap-8">
+      <div className="flex-1 flex w-full">
         <Sidebar isAdmin={isAdmin} />
-        <main className="flex-1 py-10 page-fade">{children}</main>
+        <main className="flex-1 min-w-0 px-6 py-8 page-fade">{children}</main>
       </div>
       <footer className="border-t border-rule mt-12">
-        <div className="max-w-[1180px] mx-auto px-6 py-5 flex items-center justify-between text-[12px] text-foreground-faint">
-          <span className="tabular">A private family archive</span>
+        <div className="px-6 py-5 flex items-center justify-between text-[12px] text-foreground-faint">
+          <span className="tabular">Khaandaan — a private family archive</span>
           <span>
             Issues or need access?{" "}
             <a

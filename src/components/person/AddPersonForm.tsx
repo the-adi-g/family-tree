@@ -7,8 +7,12 @@ import { Button } from "@/components/design/Button";
 import { SectionLabel } from "@/components/design/Label";
 import { createPersonServer } from "@/app/actions/person";
 import type { ConnectionRequest } from "@/lib/persons/actions";
+import {
+  PersonCombobox,
+  type ComboboxPerson,
+} from "@/components/person/PersonCombobox";
 
-type ExistingPerson = { id: string; displayName: string };
+type ExistingPerson = ComboboxPerson;
 
 export function AddPersonForm({
   existingPeople,
@@ -115,18 +119,12 @@ export function AddPersonForm({
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="small-caps">Existing person</label>
-              <select
-                value={connectId}
-                onChange={(e) => setConnectId(e.currentTarget.value)}
-                className="h-10 px-2 border-b border-rule bg-transparent focus:border-accent focus:outline-none text-[15px]"
-              >
-                <option value="">— pick —</option>
-                {existingPeople.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.displayName}
-                  </option>
-                ))}
-              </select>
+              <PersonCombobox
+                people={existingPeople}
+                value={connectId || null}
+                onChange={(v) => setConnectId(v ?? "")}
+                placeholder="— pick —"
+              />
             </div>
           </div>
         </section>

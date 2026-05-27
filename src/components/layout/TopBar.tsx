@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ThemeToggle } from "./ThemeToggle";
 import { signOut } from "@/lib/auth/config";
 import { SearchTrigger } from "./SearchTrigger";
 
@@ -9,18 +8,15 @@ export function TopBar({ userEmail }: { userEmail: string | null }) {
       <div className="max-w-[1180px] mx-auto px-6 h-14 flex items-center justify-between gap-6">
         <Link
           href="/"
-          className="font-display text-[20px] tracking-tight leading-none"
+          className="font-display text-[22px] tracking-tight leading-none"
           style={{ fontFeatureSettings: '"liga", "dlig"' }}
         >
-          <span className="italic font-light">The</span>{" "}
-          <span className="font-medium">Family</span>{" "}
-          <span className="italic font-light">Archive</span>
+          <span className="font-medium">Khaandaan</span>
         </Link>
 
         <SearchTrigger />
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           {userEmail && (
             <form
               action={async () => {

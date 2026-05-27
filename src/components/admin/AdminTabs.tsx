@@ -8,6 +8,8 @@ import {
   inviteEmail,
   revokeInvite,
   linkUserToPerson,
+  approveAccessRequest,
+  denyAccessRequest,
 } from "@/app/actions/admin";
 import { cn } from "@/lib/utils";
 
@@ -38,25 +40,36 @@ interface LogRow {
   diff: unknown;
   at: string;
 }
+interface PendingRow {
+  email: string;
+  name: string | null;
+  image: string | null;
+  requestedAt: string;
+}
 
 export function AdminTabs({
   invites,
   users,
   persons,
   log,
+  pending,
 }: {
   invites: Invite[];
   users: UserRow[];
   persons: PersonRef[];
   log: LogRow[];
+  pending: PendingRow[];
 }) {
-  const [tab, setTab] = useState<"invites" | "accounts" | "log">("invites");
+  const [tab, setTab] = useState<"pending" | "invites" | "accounts" | "log">(
+    pending.length > 0 ? "pending" : "invites",
+  );
 
   return (
     <div>
       <nav className="flex gap-1 border-b border-rule mb-6">
         {(
           [
+            ["pending", `Pending${pending.length ? ` (${pending.length})` : ""}`],
             ["invites", "Invitations"],
             ["accounts", "Linked accounts"],
             ["log", "Audit log"],
@@ -77,11 +90,97 @@ export function AdminTabs({
         ))}
       </nav>
 
+      {tab === "pending" && <PendingTab pending={pending} />}
       {tab === "invites" && <InvitesTab invites={invites} />}
       {tab === "accounts" && (
         <AccountsTab users={users} persons={persons} />
       )}
       {tab === "log" && <LogTab log={log} users={users} persons={persons} />}
+    </div>
+  );
+}
+
+function PendingTab({ pending }: { pending: PendingRow[] }) {
+  const [busy, start] = useTransition();
+  return (
+    <div className="flex flex-col gap-3 max-w-3xl">
+      <SectionLabel count={pending.length}>Access requests</SectionLabel>
+      <p className="text-foreground-soft text-[13px]">
+        These people tried to sign in with Google. Approving them adds the
+        email to the allowlist; on their next sign-in they land in.
+      </p>
+      <ul className="divide-y divide-rule-soft border border-rule rounded-[8px] overflow-hidden">
+        {pending.length === 0 && (
+          <li className="px-4 py-6 text-foreground-faint text-center text-[13px]">
+            No pending requests.
+          </li>
+        )}
+        {pending.map((p) => (
+          <li
+            key={p.email}
+            className="flex items-center gap-3 px-4 py-3 text-[14px]"
+          >
+            <div
+              className="h-8 w-8 rounded-full overflow-hidden border border-rule grid place-items-center text-[11px] text-foreground-faint"
+              style={{ background: "var(--photo-tint)" }}
+            >
+              {p.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.image} alt="" className="w-full h-full object-cover" />
+              ) : (
+                (p.name ?? p.email)[0].toUpperCase()
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="truncate">{p.name ?? p.email}</div>
+              {p.name && (
+                <div className="text-[11px] text-foreground-faint truncate">
+                  {p.email}
+                </div>
+              )}
+            </div>
+            <span className="text-[11px] text-foreground-faint tabular">
+              {new Date(p.requestedAt).toLocaleDateString()}
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                start(async () => {
+                  await approveAccessRequest(p.email, "viewer");
+                })
+              }
+              className="h-7 px-2 text-[11px] border border-rule rounded-sm text-foreground-soft hover:text-accent hover:border-accent disabled:opacity-50"
+            >
+              Approve viewer
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                start(async () => {
+                  await approveAccessRequest(p.email, "admin");
+                })
+              }
+              className="h-7 px-2 text-[11px] border border-accent text-accent rounded-sm hover:bg-accent hover:text-background disabled:opacity-50"
+            >
+              Approve admin
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                start(async () => {
+                  await denyAccessRequest(p.email);
+                })
+              }
+              className="h-7 px-2 text-[11px] border border-rule rounded-sm text-foreground-faint hover:text-accent disabled:opacity-50"
+            >
+              Deny
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

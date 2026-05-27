@@ -1,11 +1,13 @@
 import { requireSession } from "@/lib/auth/roles";
 import { getFullGraph } from "@/lib/db/queries";
-import { GraphCanvas, type CanvasMeta } from "@/components/tree/GraphCanvas";
+import { FamilyChartCanvas } from "@/components/tree/FamilyChartCanvas";
+import { TreeFilterBar } from "@/components/tree/TreeFilterBar";
+import { filterFromSearchParams } from "@/lib/filters/personFilter";
 
 export default async function TreePage({
   searchParams,
 }: {
-  searchParams: Promise<{ focus?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireSession();
   const sp = await searchParams;
@@ -22,30 +24,27 @@ export default async function TreePage({
     );
   }
 
-  const meta: CanvasMeta = {};
-  for (const p of graph.persons) {
-    const row = personById[p.id]!;
-    meta[p.id] = {
-      displayName: row.displayName,
-      photoUrl: row.photoUrl,
-      dob: row.dob,
-      dod: row.dod,
-      isLiving: row.isLiving,
-      isPlaceholder: row.isPlaceholder,
-    };
-  }
-
+  const focusRaw = sp.focus;
+  const focusParam = Array.isArray(focusRaw) ? focusRaw[0] : focusRaw;
   const focusId =
-    sp.focus && meta[sp.focus]
-      ? sp.focus
-      : session.user.personId && meta[session.user.personId]
+    focusParam && personById[focusParam]
+      ? focusParam
+      : session.user.personId && personById[session.user.personId]
         ? session.user.personId
         : graph.persons[0]!.id;
 
+  const filter = filterFromSearchParams(sp);
+
   return (
-    <div>
-      <h1 className="font-display text-[36px] mb-6">Tree</h1>
-      <GraphCanvas graph={graph} meta={meta} initialFocusId={focusId} />
+    <div className="flex flex-col gap-3">
+      <h1 className="font-display text-[36px]">Tree</h1>
+      <TreeFilterBar />
+      <FamilyChartCanvas
+        graph={graph}
+        personById={personById}
+        initialFocusId={focusId}
+        filter={filter}
+      />
     </div>
   );
 }

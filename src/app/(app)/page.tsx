@@ -1,16 +1,20 @@
 import { requireSession } from "@/lib/auth/roles";
-import { countPersons, getFullGraph, getPerson } from "@/lib/db/queries";
-import { PersonDetail } from "@/components/person/PersonDetail";
+import { countPersons, getFullGraph } from "@/lib/db/queries";
+import { FamilyChartCanvas } from "@/components/tree/FamilyChartCanvas";
+import { TreeFilterBar } from "@/components/tree/TreeFilterBar";
+import { filterFromSearchParams } from "@/lib/filters/personFilter";
 import { Card } from "@/components/design/Card";
 import { Button } from "@/components/design/Button";
-import { SectionLabel } from "@/components/design/Label";
 import Link from "next/link";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requireSession();
   const total = await countPersons();
 
-  // Empty database — prompt to seed
   if (total === 0) {
     return (
       <div className="flex flex-col gap-10 max-w-2xl">
@@ -36,53 +40,30 @@ export default async function HomePage() {
     );
   }
 
-  // Person-centered home: show the user's own node
-  const isAdmin = session.user.role === "admin";
-  const meId = session.user.personId;
+  const { graph, personById } = await getFullGraph();
+  const sp = await searchParams;
+  const filter = filterFromSearchParams(sp);
 
-  if (!meId) {
-    return (
-      <div className="flex flex-col gap-10 max-w-2xl">
-        <header className="flex flex-col gap-3">
-          <span className="small-caps">Welcome</span>
-          <h1 className="font-display text-[44px] leading-[1.05] tracking-tight">
-            Pick which person is <em className="italic font-light">you</em>.
-          </h1>
-          <p className="text-foreground-soft text-[16px] leading-relaxed">
-            Your account isn&apos;t linked to a person in the tree yet. Link it
-            so the archive can show you live relationship labels.
-          </p>
-        </header>
-        <Card className="p-6">
-          <Link href="/settings">
-            <Button>Link your account</Button>
-          </Link>
-        </Card>
-      </div>
-    );
-  }
+  const focusId =
+    session.user.personId && personById[session.user.personId]
+      ? session.user.personId
+      : graph.persons[0]!.id;
 
-  const me = await getPerson(meId);
-  if (!me) {
-    return (
-      <div className="max-w-xl">
-        <SectionLabel>Account link broken</SectionLabel>
-        <p className="text-foreground-soft">
-          Your linked person has been deleted. Update your settings to relink.
-        </p>
-        <Link href="/settings" className="text-accent mt-3 inline-block">
-          Open settings →
-        </Link>
-      </div>
-    );
-  }
-  const { graph } = await getFullGraph();
   return (
-    <PersonDetail
-      person={me}
-      graph={graph}
-      meId={meId}
-      isAdmin={isAdmin}
-    />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between">
+        <h1 className="font-display text-[36px] tracking-tight">Your family</h1>
+        <span className="text-[13px] text-foreground-soft tabular">
+          {total} {total === 1 ? "person" : "people"}
+        </span>
+      </div>
+      <TreeFilterBar />
+      <FamilyChartCanvas
+        graph={graph}
+        personById={personById}
+        initialFocusId={focusId}
+        filter={filter}
+      />
+    </div>
   );
 }

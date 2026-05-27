@@ -1,13 +1,11 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Archival Editorial — design tokens
-   light: cream parchment + ink + oxblood accent
-   dark:  deep ink + parchment text + desaturated oxblood
+   Archival Editorial — design tokens (light only)
+   cream parchment + ink + oxblood accent
    ============================================================ */
 
 :root {
-  /* Light mode (default) */
   --parchment: #f5efe3;
   --parchment-soft: #ede5d4;
   --ink: #1b1a17;
@@ -27,20 +25,6 @@
   --accent-hover: var(--oxblood-soft);
   --surface: #faf5ea;
   --surface-elevated: #ffffff;
-}
-
-.dark {
-  --background: #15140f;
-  --foreground: #e9dfc9;
-  --foreground-soft: #b8ad96;
-  --foreground-faint: #7c7259;
-  --rule: #2e2a22;
-  --rule-soft: #221f19;
-  --accent: #b76660;
-  --accent-hover: #cf7c75;
-  --surface: #1c1a14;
-  --surface-elevated: #232017;
-  --photo-tint: #2a261c;
 }
 
 @theme inline {
@@ -68,10 +52,7 @@
 
 @layer base {
   html {
-    color-scheme: light dark;
-  }
-  html.dark {
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     background: var(--background);
@@ -96,10 +77,6 @@
   opacity: 0.04;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-}
-.dark .grain-layer {
-  opacity: 0.05;
-  mix-blend-mode: screen;
 }
 
 /* Display headings — small caps utility */
@@ -137,4 +114,111 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* ============================================================
+   family-chart card overrides — match editorial palette
+   ============================================================ */
+.ft-tree-host {
+  overflow: hidden;
+}
+.ft-tree-host .f3 {
+  font-family: var(--font-sans);
+  background: var(--surface);
+  --female-color: var(--surface-elevated);
+  --male-color: var(--surface-elevated);
+  --genderless-color: var(--surface-elevated);
+  --background-color: var(--surface);
+  --text-color: var(--foreground);
+}
+.ft-tree-host .f3 .card-inner {
+  background: transparent !important;
+  border-radius: 6px;
+  overflow: hidden;
+  padding: 0;
+}
+.ft-tree-host .f3 div.card-main .card-inner,
+.ft-tree-host .f3 div.card:hover .card-inner {
+  background: transparent !important;
+}
+.ft-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 220px;
+  height: 80px;
+  padding: 10px 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(27, 26, 23, 0.04);
+  color: var(--foreground);
+  transition: opacity 200ms ease, border-color 200ms ease;
+}
+.ft-card-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(123, 46, 42, 0.18);
+}
+.ft-card-placeholder {
+  border-style: dashed;
+  background: var(--surface);
+}
+.ft-card-dim {
+  opacity: 0.25;
+}
+.ft-card-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: var(--photo-tint);
+  display: grid;
+  place-items: center;
+  color: var(--foreground-faint);
+  font-family: var(--font-display);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.ft-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ft-card-meta {
+  min-width: 0;
+  flex: 1;
+}
+.ft-card-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.15;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ft-card-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--foreground-faint);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ft-card-pill {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 10px;
+  color: var(--foreground-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.ft-tree-host .f3 .link {
+  stroke: var(--rule);
 }

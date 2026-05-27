@@ -4,19 +4,53 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { indexGraph, relationship, type FamilyGraph } from "@/lib/kinship";
 import { cn } from "@/lib/utils";
+import {
+  matchesFilter,
+  type PersonFilter,
+  type StatusFilter,
+} from "@/lib/filters/personFilter";
+import type { Person } from "@/lib/db/schema";
 
-interface DirRow {
+export interface DirRow {
   id: string;
   displayName: string;
+  firstName: string;
+  lastName: string;
+  nickname: string | null;
+  maidenName: string | null;
   dob: string | null;
   dod: string | null;
   isLiving: boolean;
   isPlaceholder: boolean;
   photoUrl: string | null;
+  birthplace: string | null;
+  occupation: string | null;
+  bio: string | null;
   updatedAt: string;
 }
 
-type Filter = "all" | "living" | "deceased" | "placeholders" | "no-photo";
+function toPerson(r: DirRow): Person {
+  return {
+    id: r.id,
+    displayName: r.displayName,
+    firstName: r.firstName,
+    lastName: r.lastName,
+    maidenName: r.maidenName,
+    nickname: r.nickname,
+    gender: "unknown",
+    dob: r.dob,
+    dod: r.dod,
+    isLiving: r.isLiving,
+    isPlaceholder: r.isPlaceholder,
+    photoUrl: r.photoUrl,
+    birthplace: r.birthplace,
+    occupation: r.occupation,
+    bio: r.bio,
+    createdBy: null,
+    createdAt: new Date(r.updatedAt),
+    updatedAt: new Date(r.updatedAt),
+  } as Person;
+}
 
 export function PeopleDirectory({
   rows,
@@ -28,31 +62,72 @@ export function PeopleDirectory({
   meId: string | null;
 }) {
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [place, setPlace] = useState("");
+  const [occ, setOcc] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const idx = useMemo(() => indexGraph(graph), [graph]);
 
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (filter === "living" && !r.isLiving) return false;
-      if (filter === "deceased" && r.isLiving) return false;
-      if (filter === "placeholders" && !r.isPlaceholder) return false;
-      if (filter === "no-photo" && r.photoUrl) return false;
-      if (needle && !r.displayName.toLowerCase().includes(needle)) return false;
-      return true;
-    });
-  }, [rows, q, filter]);
+  const filter: PersonFilter = useMemo(
+    () => ({
+      q: q.trim() || undefined,
+      yearFrom: from ? Number(from) : undefined,
+      yearTo: to ? Number(to) : undefined,
+      place: place.trim() || undefined,
+      occ: occ.trim() || undefined,
+      status,
+    }),
+    [q, from, to, place, occ, status],
+  );
+
+  const filtered = useMemo(
+    () => rows.filter((r) => matchesFilter(toPerson(r), filter)),
+    [rows, filter],
+  );
+
+  const inputCls =
+    "h-9 px-3 rounded-[5px] border border-rule bg-surface-elevated text-[13px] text-foreground placeholder:text-foreground-faint focus:outline-none focus:border-foreground";
 
   return (
     <div>
-      {/* Filter row */}
-      <div className="flex flex-wrap items-center gap-3 mb-6 pb-4 border-b border-rule">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
         <input
           value={q}
           onChange={(e) => setQ(e.currentTarget.value)}
-          placeholder="Filter…"
-          className="h-9 px-3 bg-transparent border-b border-rule focus:border-accent focus:outline-none text-[14px] flex-1 min-w-[200px]"
+          placeholder="Search name, bio, occupation…"
+          className={`${inputCls} flex-1 min-w-[200px]`}
         />
+        <input
+          type="number"
+          value={from}
+          onChange={(e) => setFrom(e.currentTarget.value)}
+          placeholder="Born from"
+          className={`${inputCls} w-28`}
+        />
+        <input
+          type="number"
+          value={to}
+          onChange={(e) => setTo(e.currentTarget.value)}
+          placeholder="to"
+          className={`${inputCls} w-24`}
+        />
+        <input
+          type="text"
+          value={place}
+          onChange={(e) => setPlace(e.currentTarget.value)}
+          placeholder="Birthplace"
+          className={`${inputCls} w-40`}
+        />
+        <input
+          type="text"
+          value={occ}
+          onChange={(e) => setOcc(e.currentTarget.value)}
+          placeholder="Occupation"
+          className={`${inputCls} w-36`}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3 mb-6 pb-4 border-b border-rule">
         <div className="flex gap-1 flex-wrap">
           {(
             [
@@ -61,14 +136,14 @@ export function PeopleDirectory({
               ["deceased", "Deceased"],
               ["placeholders", "Placeholders"],
               ["no-photo", "No photo"],
-            ] as Array<[Filter, string]>
+            ] as Array<[StatusFilter, string]>
           ).map(([k, label]) => (
             <button
               key={k}
-              onClick={() => setFilter(k)}
+              onClick={() => setStatus(k)}
               className={cn(
                 "h-8 px-3 text-[12px] rounded-sm border transition-colors duration-150",
-                filter === k
+                status === k
                   ? "border-accent text-accent"
                   : "border-rule text-foreground-soft hover:text-foreground hover:border-foreground-faint",
               )}
@@ -77,9 +152,11 @@ export function PeopleDirectory({
             </button>
           ))}
         </div>
+        <div className="ml-auto text-[12px] text-foreground-faint">
+          {filtered.length} of {rows.length}
+        </div>
       </div>
 
-      {/* Table */}
       <table className="w-full text-[14px]">
         <thead>
           <tr className="text-left small-caps text-foreground-faint">

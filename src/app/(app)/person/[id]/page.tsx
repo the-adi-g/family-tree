@@ -15,11 +15,13 @@ export default async function PersonPage({
   const { graph } = await getFullGraph();
 
   return (
-    <PersonDetail
-      person={person}
-      graph={graph}
-      meId={session.user.personId}
-      isAdmin={session.user.role === "admin"}
-    />
+    <div className="max-w-[1080px] mx-auto">
+      <PersonDetail
+        person={person}
+        graph={graph}
+        meId={session.user.personId}
+        isAdmin={session.user.role === "admin"}
+      />
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/lib/db/client";
-import { requireAdmin } from "@/lib/auth/roles";
+import { requireAdmin, requireSession } from "@/lib/auth/roles";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -61,10 +61,46 @@ export async function linkUserToPerson(userId: string, personId: string | null) 
 }
 
 export async function linkOwnPerson(personId: string) {
-  const session = await requireAdmin().catch(() => null);
-  // requireAdmin used for the admin-link form; for the self-link in /settings
-  // we use this looser path that doesn't require admin.
-  const s = session ?? (await (await import("@/lib/auth/roles")).requireSession());
-  await db.update(schema.users).set({ personId }).where(eq(schema.users.id, s.user.id));
+  const session = await requireSession();
+  await db
+    .update(schema.users)
+    .set({ personId })
+    .where(eq(schema.users.id, session.user.id));
   revalidatePath("/", "layout");
+}
+
+export async function approveAccessRequest(
+  email: string,
+  role: "admin" | "viewer",
+) {
+  const session = await requireAdmin();
+  const parsed = emailSchema.parse(email);
+  await db
+    .insert(schema.invitedEmails)
+    .values({ email: parsed, role, invitedBy: session.user.id })
+    .onConflictDoUpdate({
+      target: schema.invitedEmails.email,
+      set: { role, invitedBy: session.user.id },
+    });
+  await db.delete(schema.accessRequests).where(eq(schema.accessRequests.email, parsed));
+  await db.insert(schema.auditLog).values({
+    actorUserId: session.user.id,
+    entityType: "access_request",
+    action: "update",
+    diff: { email: parsed, approvedAs: role },
+  });
+  revalidatePath("/admin");
+}
+
+export async function denyAccessRequest(email: string) {
+  const session = await requireAdmin();
+  const parsed = emailSchema.parse(email);
+  await db.delete(schema.accessRequests).where(eq(schema.accessRequests.email, parsed));
+  await db.insert(schema.auditLog).values({
+    actorUserId: session.user.id,
+    entityType: "access_request",
+    action: "delete",
+    diff: { email: parsed },
+  });
+  revalidatePath("/admin");
 }

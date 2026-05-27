@@ -88,7 +88,7 @@ describe("dummy family scenario — Aditya + father + mother + sister", () => {
       db,
       null,
       {
-        firstName: "Ramesh",
+        firstName: "Ravi",
         lastName: "Gupta",
         gender: "male",
         dob: "1970-01-01",
@@ -103,7 +103,7 @@ describe("dummy family scenario — Aditya + father + mother + sister", () => {
       db,
       null,
       {
-        firstName: "Sunita",
+        firstName: "Meera",
         lastName: "Gupta",
         maidenName: "Sharma",
         gender: "female",

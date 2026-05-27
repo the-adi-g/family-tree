@@ -1,8 +1,8 @@
 import NextAuth, { type DefaultSession } from "next-auth";
-import Resend from "next-auth/providers/resend";
-import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import Google from "next-auth/providers/google";
+import Credentials from "next-auth/providers/credentials";
 import { db, schema } from "@/lib/db/client";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { isOwnerEmail, OWNER_SEED_PERSON } from "@/lib/constants";
 
 declare module "next-auth" {
@@ -15,142 +15,179 @@ declare module "next-auth" {
   }
 }
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: DrizzleAdapter(db, {
-    usersTable: schema.users,
-    accountsTable: schema.accounts,
-    sessionsTable: schema.sessions,
-    verificationTokensTable: schema.verificationTokens,
-  }) as never,
-  session: { strategy: "database", maxAge: 60 * 60 * 24 * 30 /* 30 days */ },
-  providers: [
-    Resend({
-      apiKey: process.env.AUTH_RESEND_KEY,
-      from: process.env.AUTH_EMAIL_FROM,
-      // Block the send entirely when the email isn't on the allowlist.
-      // The signIn page still shows a generic "check your inbox" message,
-      // so the response is identical for allowlisted vs. non-allowlisted
-      // emails (no enumeration).
-      async sendVerificationRequest({ identifier, url, provider }) {
-        const email = identifier.toLowerCase().trim();
-        if (!isOwnerEmail(email)) {
-          const allowed = await db
-            .select()
-            .from(schema.invitedEmails)
-            .where(eq(schema.invitedEmails.email, email))
-            .limit(1);
-          if (allowed.length === 0) return;
-        }
+const isDev = process.env.NODE_ENV !== "production";
 
-        const apiKey = provider.apiKey as string | undefined;
-        const isDev = process.env.NODE_ENV !== "production";
+/**
+ * Auth providers:
+ *   - Google OAuth (always available)
+ *   - Credentials (email-only, dev/test only) — lets you sign in locally
+ *     without a Google client by typing any email. The same allowlist
+ *     gate still applies, so unrelated emails get bounced.
+ */
+const providers = [
+  Google({
+    clientId: process.env.AUTH_GOOGLE_ID,
+    clientSecret: process.env.AUTH_GOOGLE_SECRET,
+    allowDangerousEmailAccountLinking: true,
+  }),
+];
 
-        // Dev mode (no Resend key OR not in production): log the magic link
-        // to the server console so you can sign in without configuring email.
-        if (isDev || !apiKey) {
-          // eslint-disable-next-line no-console
-          console.log(
-            `\n\n📬  Magic link for ${email}\n    ${url}\n\n(Click or paste in your browser to sign in.)\n`,
-          );
-        }
-
-        // If a real Resend key is set, also actually send the email.
-        if (apiKey && apiKey !== "local_dev_no_send") {
-          const resend = await import("resend");
-          const client = new resend.Resend(apiKey);
-          await client.emails.send({
-            from: provider.from as string,
-            to: email,
-            subject: "Your sign-in link — The Family Archive",
-            text: `Sign in to The Family Archive: ${url}\n\nThis link expires in 24 hours. If you didn't request it, ignore this email.`,
-          });
-        }
+if (isDev) {
+  providers.push(
+    Credentials({
+      id: "dev-credentials",
+      name: "Dev sign-in",
+      credentials: { email: { label: "Email", type: "email" } },
+      async authorize(c) {
+        const email =
+          typeof c?.email === "string" ? c.email.toLowerCase().trim() : "";
+        if (!email) return null;
+        // We return a minimal "user" shape; the signIn callback enforces the
+        // allowlist + does any DB-side linking.
+        return { id: email, email, name: email } as never;
       },
-    }),
-  ],
+    }) as never,
+  );
+}
+
+export const { handlers, signIn, signOut, auth } = NextAuth({
+  // JWT sessions are required when a Credentials provider is in the mix.
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 30 /* 30 days */ },
+  providers,
   pages: {
     signIn: "/login",
-    verifyRequest: "/login?sent=1",
   },
   callbacks: {
     async signIn({ user }) {
-      // Belt + suspenders: deny sign-in if the email is not on the allowlist,
-      // except for the hard-coded owner (always admin).
-      if (!user.email) return false;
-      const email = user.email.toLowerCase().trim();
+      const email = user.email?.toLowerCase().trim() ?? "";
+      if (!email) return false;
+
+      // 1. Owner: always allowed, always admin, link to seed person if exists.
       if (isOwnerEmail(email)) {
-        if (user.id) {
-          // Ensure admin role, and link to the seed Aditya person (creating
-          // it if it doesn't exist yet).
-          const u = await db
-            .select()
-            .from(schema.users)
-            .where(eq(schema.users.id, user.id as string))
-            .limit(1);
-          let personId = u[0]?.personId ?? null;
-          if (!personId) {
-            const existing = await db
-              .select()
-              .from(schema.persons)
-              .where(
-                and(
-                  eq(schema.persons.firstName, OWNER_SEED_PERSON.firstName),
-                  eq(schema.persons.lastName, OWNER_SEED_PERSON.lastName),
-                ),
-              )
-              .limit(1);
-            if (existing.length > 0) {
-              personId = existing[0]!.id;
-            } else {
-              const inserted = await db
-                .insert(schema.persons)
-                .values({
-                  firstName: OWNER_SEED_PERSON.firstName,
-                  lastName: OWNER_SEED_PERSON.lastName,
-                  displayName: OWNER_SEED_PERSON.displayName,
-                  gender: OWNER_SEED_PERSON.gender,
-                  dob: OWNER_SEED_PERSON.dob,
-                  isLiving: OWNER_SEED_PERSON.isLiving,
-                })
-                .returning({ id: schema.persons.id });
-              personId = inserted[0]!.id;
-            }
-          }
-          await db
-            .update(schema.users)
-            .set({ role: "admin", personId })
-            .where(eq(schema.users.id, user.id as string));
-        }
+        await ensureUserRow(email, "admin", user.name ?? null, user.image ?? null);
         return true;
       }
+
+      // 2. Allowlisted invitee: allowed at the role specified in invited_emails.
       const allowed = await db
         .select()
         .from(schema.invitedEmails)
         .where(eq(schema.invitedEmails.email, email))
         .limit(1);
-      if (allowed.length === 0) return false;
-      if (user.id) {
-        await db
-          .update(schema.users)
-          .set({ role: allowed[0]!.role })
-          .where(eq(schema.users.id, user.id as string));
+      if (allowed.length > 0) {
+        await ensureUserRow(
+          email,
+          allowed[0]!.role,
+          user.name ?? null,
+          user.image ?? null,
+        );
+        return true;
       }
-      return true;
-    },
-    async session({ session, user }) {
-      // Load role + person_id and attach to the session
-      const u = await db
-        .select({
-          role: schema.users.role,
-          personId: schema.users.personId,
+
+      // 3. Otherwise: record the access request so the owner can approve
+      //    them in /admin → Pending, and deny the sign-in.
+      await db
+        .insert(schema.accessRequests)
+        .values({
+          email,
+          name: user.name ?? null,
+          image: user.image ?? null,
         })
-        .from(schema.users)
-        .where(eq(schema.users.id, user.id))
-        .limit(1);
-      session.user.id = user.id;
-      session.user.role = u[0]?.role ?? "viewer";
-      session.user.personId = u[0]?.personId ?? null;
+        .onConflictDoUpdate({
+          target: schema.accessRequests.email,
+          set: {
+            name: user.name ?? null,
+            image: user.image ?? null,
+            requestedAt: new Date(),
+          },
+        });
+      return "/login?error=pending";
+    },
+    async jwt({ token, user }) {
+      // First call after signIn: capture the email.
+      if (user?.email) token.email = user.email;
+      return token;
+    },
+    async session({ session, token }) {
+      const email = (token.email as string | undefined)?.toLowerCase().trim();
+      if (!email) {
+        session.user.id = "";
+        session.user.role = "viewer";
+        session.user.personId = null;
+        return session;
+      }
+      const u = (
+        await db
+          .select({
+            id: schema.users.id,
+            role: schema.users.role,
+            personId: schema.users.personId,
+            email: schema.users.email,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.email, email))
+          .limit(1)
+      )[0];
+      session.user.id = u?.id ?? "";
+      session.user.email = email;
+      session.user.role = u?.role ?? "viewer";
+      session.user.personId = u?.personId ?? null;
       return session;
     },
   },
 });
+
+/**
+ * Ensure a `users` row exists for this email with the right role. Also link
+ * the owner to Aditya's seed person on first login if available.
+ */
+async function ensureUserRow(
+  email: string,
+  role: "admin" | "viewer",
+  name: string | null,
+  image: string | null,
+) {
+  const existing = (
+    await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.email, email))
+      .limit(1)
+  )[0];
+
+  if (!existing) {
+    let personId: string | null = null;
+    if (isOwnerEmail(email)) {
+      const aditya = await db
+        .select()
+        .from(schema.persons)
+        .where(eq(schema.persons.firstName, OWNER_SEED_PERSON.firstName))
+        .limit(1);
+      personId = aditya[0]?.id ?? null;
+    }
+    await db.insert(schema.users).values({
+      email,
+      name,
+      image,
+      role,
+      personId,
+    });
+    return;
+  }
+
+  const updates: Partial<typeof schema.users.$inferInsert> = {};
+  if (existing.role !== role) updates.role = role;
+  if (name && !existing.name) updates.name = name;
+  if (image && !existing.image) updates.image = image;
+  if (!existing.personId && isOwnerEmail(email)) {
+    const aditya = await db
+      .select()
+      .from(schema.persons)
+      .where(eq(schema.persons.firstName, OWNER_SEED_PERSON.firstName))
+      .limit(1);
+    if (aditya[0]) updates.personId = aditya[0].id;
+  }
+  if (Object.keys(updates).length > 0) {
+    await db.update(schema.users).set(updates).where(eq(schema.users.id, existing.id));
+  }
+}

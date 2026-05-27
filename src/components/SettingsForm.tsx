@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/design/Button";
 import { SectionLabel } from "@/components/design/Label";
-import { useTheme } from "@/components/layout/ThemeProvider";
 import { linkOwnPerson } from "@/app/actions/admin";
 
 export function SettingsForm({
@@ -18,7 +17,6 @@ export function SettingsForm({
   const [pending, start] = useTransition();
   const [personId, setPersonId] = useState(currentPersonId ?? "");
   const [saved, setSaved] = useState(false);
-  const { theme, setTheme } = useTheme();
 
   function save() {
     if (!personId) return;
@@ -66,25 +64,6 @@ export function SettingsForm({
           </Button>
         </div>
         {saved && <span className="text-accent text-[13px]">✓ saved</span>}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <SectionLabel>Appearance</SectionLabel>
-        <div className="flex items-center gap-2">
-          {(["light", "dark"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTheme(t)}
-              className={`h-9 px-4 text-[13px] rounded-sm border ${
-                theme === t
-                  ? "border-accent text-accent"
-                  : "border-rule text-foreground-soft hover:text-foreground"
-              }`}
-            >
-              {t === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
       </section>
     </div>
   );
