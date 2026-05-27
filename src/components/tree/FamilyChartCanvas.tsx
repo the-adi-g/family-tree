@@ -98,13 +98,14 @@ export function FamilyChartCanvas({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       card.setCardInnerHtmlCreator((d: any) => {
         const id: string = d?.data?.id ?? "";
-        const data = d?.data as FamilyChartDatum["data"];
-        const dim = visibleIdsRef.current && !visibleIdsRef.current.has(id);
-        const sel = compareARef.current === id;
+        const data = (d?.data ?? {}) as Partial<FamilyChartDatum["data"]>;
+        const label = data.label ?? "Unknown";
+        const dim = !!visibleIdsRef.current && !!id && !visibleIdsRef.current.has(id);
+        const sel = !!id && compareARef.current === id;
         const photo = data.photoUrl
           ? `<div class="ft-card-photo"><img src="${escapeAttr(data.photoUrl)}" alt=""/></div>`
-          : `<div class="ft-card-photo ft-card-photo-empty">${escapeHtml(initials(data.label))}</div>`;
-        const dates = formatDates(data.dob, data.dod);
+          : `<div class="ft-card-photo ft-card-photo-empty">${escapeHtml(initials(label))}</div>`;
+        const dates = formatDates(data.dob ?? null, data.dod ?? null);
         const placeholder = data.isPlaceholder
           ? `<span class="ft-card-pill">placeholder</span>`
           : "";
@@ -112,7 +113,7 @@ export function FamilyChartCanvas({
           <div class="ft-card ${dim ? "ft-card-dim" : ""} ${sel ? "ft-card-selected" : ""} ${data.isPlaceholder ? "ft-card-placeholder" : ""}">
             ${photo}
             <div class="ft-card-meta">
-              <div class="ft-card-name">${escapeHtml(data.label)}</div>
+              <div class="ft-card-name">${escapeHtml(label)}</div>
               <div class="ft-card-sub">${dates}${placeholder}</div>
             </div>
           </div>
@@ -230,14 +231,17 @@ export function FamilyChartCanvas({
   );
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((s) => s[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+function initials(name: string | null | undefined): string {
+  if (!name) return "?";
+  return (
+    name
+      .split(/\s+/)
+      .map((s) => s[0])
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("")
+      .toUpperCase() || "?"
+  );
 }
 
 function formatDates(dob: string | null, dod: string | null): string {
