@@ -6,9 +6,8 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Home" },
+  { href: "/", label: "Tree" },
   { href: "/people", label: "Directory" },
-  { href: "/tree", label: "Tree" },
   { href: "/compare", label: "Compare" },
 ];
 

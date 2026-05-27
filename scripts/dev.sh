@@ -45,7 +45,7 @@ container_state() {
 wait_for_pg() {
   log "waiting for postgres to accept connections…"
   local tries=0
-  until docker exec "$CONTAINER" pg_isready -U "$PG_USER" >/dev/null 2>&1; do
+  until docker exec "$CONTAINER" pg_isready -h localhost -U "$PG_USER" >/dev/null 2>&1; do
     tries=$((tries + 1))
     if [ "$tries" -gt 60 ]; then
       die "postgres didn't become ready in 60s — check 'docker logs $CONTAINER'"
@@ -98,7 +98,8 @@ cmd_up() {
   wait_for_pg
 
   log "resetting schema (drop + recreate public)…"
-  docker exec -i "$CONTAINER" psql -U "$PG_USER" \
+  docker exec -i -e PGPASSWORD="$PG_PASS" "$CONTAINER" \
+    psql -h localhost -U "$PG_USER" \
     -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
 
   log "applying drizzle schema (pnpm db:push)…"

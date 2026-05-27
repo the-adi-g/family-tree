@@ -18,6 +18,7 @@
     "export-blobs": "tsx scripts/export-blobs.ts"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^0.27.0",
     "browser-image-compression": "^2.0.2",
     "clsx": "^2.1.1",

@@ -97,8 +97,10 @@ export function FamilyChartCanvas({
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       card.setCardInnerHtmlCreator((d: any) => {
+        // TreeDatum wraps Datum: d.data === Datum, so id is at d.data.id
+        // and our custom payload (label, photoUrl, dob, …) is at d.data.data.*
         const id: string = d?.data?.id ?? "";
-        const data = (d?.data ?? {}) as Partial<FamilyChartDatum["data"]>;
+        const data = (d?.data?.data ?? {}) as Partial<FamilyChartDatum["data"]>;
         const label = data.label ?? "Unknown";
         const dim = !!visibleIdsRef.current && !!id && !visibleIdsRef.current.has(id);
         const sel = !!id && compareARef.current === id;
