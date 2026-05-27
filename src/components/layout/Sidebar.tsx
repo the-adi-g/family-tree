@@ -11,6 +11,8 @@ const NAV = [
   { href: "/compare", label: "Compare" },
 ];
 
+const MANAGE_NAV = [{ href: "/person/new", label: "+ Add person" }];
+
 const ADMIN_NAV = [{ href: "/admin", label: "Admin" }];
 
 const STORAGE_KEY = "khaandaan-sidebar-collapsed";
@@ -106,13 +108,16 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
         {NAV.map(renderLink)}
       </nav>
 
-      {isAdmin && (
-        <nav className="flex flex-col gap-0.5">
-          {!collapsed && <div className="small-caps mb-2">Manage</div>}
-          {ADMIN_NAV.map(renderLink)}
-          {renderLink({ href: "/settings", label: "Settings" })}
-        </nav>
-      )}
+      <nav className="flex flex-col gap-0.5">
+        {!collapsed && <div className="small-caps mb-2">Manage</div>}
+        {MANAGE_NAV.map(renderLink)}
+        {isAdmin && (
+          <>
+            {ADMIN_NAV.map(renderLink)}
+            {renderLink({ href: "/settings", label: "Settings" })}
+          </>
+        )}
+      </nav>
 
       {!collapsed && (
         <div className="mt-auto pt-6 border-t border-rule">

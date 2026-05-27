@@ -20,7 +20,7 @@ export default async function PersonPage({
         person={person}
         graph={graph}
         meId={session.user.personId}
-        isAdmin={session.user.role === "admin"}
+        canEdit={!!session.user}
       />
     </div>
   );

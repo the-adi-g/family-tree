@@ -14,7 +14,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       request,
       onBeforeGenerateToken: async () => {
         const session = await auth();
-        if (!session?.user || session.user.role !== "admin") {
+        if (!session?.user) {
           throw new Error("not authorized");
         }
         return {

@@ -13,6 +13,7 @@ import {
   isFilterActive,
   type PersonFilter,
 } from "@/lib/filters/personFilter";
+import { PersonModal } from "@/components/person/PersonModal";
 
 import "family-chart/styles/family-chart.css";
 
@@ -43,6 +44,7 @@ export function FamilyChartCanvas({
 
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compare, setCompare] = useState<CompareState | null>(null);
+  const [modalPersonId, setModalPersonId] = useState<string | null>(null);
 
   const data: FamilyChartDatum[] = useMemo(
     () => toFamilyChartData(graph, personById),
@@ -118,6 +120,7 @@ export function FamilyChartCanvas({
               <div class="ft-card-name">${escapeHtml(label)}</div>
               <div class="ft-card-sub">${dates}${placeholder}</div>
             </div>
+            <button type="button" class="ft-card-expand" data-expand aria-label="Open details">↗</button>
           </div>
         `;
       });
@@ -126,6 +129,13 @@ export function FamilyChartCanvas({
       card.setOnCardClick((e: MouseEvent, d: any) => {
         const id: string = d?.data?.id ?? "";
         if (!id) return;
+        // Expand-icon click → modal; bypass focus/compare entirely.
+        const target = e.target as HTMLElement | null;
+        if (target?.closest?.("[data-expand]")) {
+          e.stopPropagation?.();
+          setModalPersonId(id);
+          return;
+        }
         const aPrev = compareARef.current;
         if (e.shiftKey && aPrev && aPrev !== id) {
           const rel = relationship(idx, aPrev, id);
@@ -228,6 +238,12 @@ export function FamilyChartCanvas({
         ref={containerRef}
         className="w-full rounded-[8px] border border-rule bg-surface ft-tree-host"
         style={{ height: "calc(100vh - 240px)", minHeight: 480 }}
+      />
+      <PersonModal
+        personId={modalPersonId}
+        personById={personById}
+        graph={graph}
+        onClose={() => setModalPersonId(null)}
       />
     </div>
   );

@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import { Button } from "@/components/design/Button";
 import { LinkExistingForm } from "./LinkExistingForm";
+import { PersonDetailEditor } from "./PersonDetailEditor";
 
 interface FullPerson {
   id: string;
@@ -32,10 +33,11 @@ export interface PersonDetailProps {
   graph: FamilyGraph;
   /** The logged-in user's personId, if linked — used for "relationship to me" */
   meId: string | null;
-  isAdmin: boolean;
+  /** True if the viewer is allowed to edit/add/delete (any signed-in user). */
+  canEdit: boolean;
 }
 
-export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps) {
+export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps) {
   const idx = indexGraph(graph);
   const parents = idx.parentsOf.get(person.id) ?? [];
   const children = idx.childrenOf.get(person.id) ?? [];
@@ -235,9 +237,10 @@ export function PersonDetail({ person, graph, meId, isAdmin }: PersonDetailProps
         </section>
       )}
 
-      {/* Admin actions */}
-      {isAdmin && (
+      {/* Edit / Delete / Add */}
+      {canEdit && (
         <>
+          <PersonDetailEditor person={person} />
           <section className="border-t border-rule pt-6 flex flex-wrap gap-2 text-[13px]">
             <span className="small-caps mr-2 self-center">Add new</span>
             <Link href={`/person/new?connect=${person.id}&kind=parent`}>

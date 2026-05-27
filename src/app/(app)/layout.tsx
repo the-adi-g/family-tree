@@ -29,7 +29,7 @@ export default async function AppLayout({
 
   return (
     <div className="flex-1 flex flex-col min-h-screen">
-      <TopBar userEmail={session.user.email ?? null} />
+      <TopBar userEmail={session.user.email ?? null} isAdmin={isAdmin} />
       <CommandK
         graph={graph}
         meId={session.user.personId}
