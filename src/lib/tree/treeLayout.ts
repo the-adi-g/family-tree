@@ -1,5 +1,9 @@
 import dagre from "@dagrejs/dagre";
 import { indexGraph, type FamilyGraph } from "@/lib/kinship";
+import { layoutFocusRooted } from "./focusLayout";
+import { CARD_W, CARD_H } from "./cardDimensions";
+
+export { CARD_W, CARD_H };
 
 /**
  * Lays out the *entire* family graph at once (every connected component) into
@@ -13,8 +17,6 @@ import { indexGraph, type FamilyGraph } from "@/lib/kinship";
  * people (including edgeless orphans) never overlap the main tree.
  */
 
-export const CARD_W = 220;
-export const CARD_H = 84;
 const UNION_SIZE = 1;
 const COMPONENT_GAP = 120;
 
@@ -123,8 +125,45 @@ export function layoutFamilyGraph(
   }
   const placed: PlacedComponent[] = [];
 
+  // Union members keyed by full node id, for the focus-rooted layout.
+  const unionById = new Map(
+    [...unions].map(([key, u]) => [`u:${key}`, u] as const),
+  );
+
+  const extent = (nodes: LayoutNode[]): number => {
+    if (!nodes.length) return 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const n of nodes) {
+      lo = Math.min(lo, n.x);
+      hi = Math.max(hi, n.x + n.width);
+    }
+    return hi - lo;
+  };
+
   for (const comp of components) {
     const compSet = new Set(comp);
+    const containsFocus = focusId != null && compSet.has(focusId);
+
+    // The focused person's component gets the focus-rooted "rings" layout so
+    // immediate family clusters around them; every other component keeps the
+    // tidy dagre generational layout.
+    if (containsFocus) {
+      const compNodes = layoutFocusRooted({
+        personIds: comp.filter((id) => !isUnionId(id)),
+        unionIds: comp.filter(isUnionId),
+        unionById,
+        focusId: focusId!,
+        idx,
+      });
+      placed.push({
+        nodes: compNodes,
+        width: extent(compNodes),
+        containsFocus: true,
+      });
+      continue;
+    }
+
     const g = new dagre.graphlib.Graph();
     g.setGraph({ rankdir: "TB", nodesep: 36, ranksep: 60, marginx: 8, marginy: 8 });
     g.setDefaultEdgeLabel(() => ({}));
@@ -166,7 +205,7 @@ export function layoutFamilyGraph(
     placed.push({
       nodes: compNodes,
       width: gw,
-      containsFocus: focusId != null && compSet.has(focusId),
+      containsFocus: false,
     });
   }
 

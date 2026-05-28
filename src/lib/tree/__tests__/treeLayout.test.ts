@@ -1,9 +1,50 @@
 import { describe, it, expect } from "vitest";
-import { layoutFamilyGraph } from "../treeLayout";
+import { layoutFamilyGraph, CARD_W } from "../treeLayout";
 import type { FamilyGraph, KinPerson } from "@/lib/kinship";
 
 function person(id: string): KinPerson {
   return { id, gender: "unknown", displayName: id };
+}
+
+/**
+ * Big families on BOTH sides — the case that breaks a global dagre pass:
+ *   gpa + gma  -> dad, du0..du3     (father + 4 siblings)
+ *   mgpa + mgma -> mom, mu0..mu3    (mother + 4 siblings)
+ *   dad + mom  -> you
+ * dagre centers dad over his 5-sib block and mom over hers, parking both ~640px
+ * from "you". The focus-rooted layout must keep both parents adjacent instead.
+ */
+function bigFamiliesBothSidesGraph(): FamilyGraph {
+  const dadSide = ["dad", "du0", "du1", "du2", "du3"];
+  const momSide = ["mom", "mu0", "mu1", "mu2", "mu3"];
+  return {
+    persons: [
+      "gpa",
+      "gma",
+      "mgpa",
+      "mgma",
+      ...dadSide,
+      ...momSide,
+      "you",
+    ].map(person),
+    parentEdges: [
+      ...dadSide.flatMap((c) => [
+        { childId: c, parentId: "gpa", kind: "biological" as const },
+        { childId: c, parentId: "gma", kind: "biological" as const },
+      ]),
+      ...momSide.flatMap((c) => [
+        { childId: c, parentId: "mgpa", kind: "biological" as const },
+        { childId: c, parentId: "mgma", kind: "biological" as const },
+      ]),
+      { childId: "you", parentId: "dad", kind: "biological" },
+      { childId: "you", parentId: "mom", kind: "biological" },
+    ],
+    partnerships: [
+      { aId: "gpa", bId: "gma", kind: "marriage", status: "current" },
+      { aId: "mgpa", bId: "mgma", kind: "marriage", status: "current" },
+      { aId: "dad", bId: "mom", kind: "marriage", status: "current" },
+    ],
+  };
 }
 
 /**
@@ -126,5 +167,54 @@ describe("layoutFamilyGraph with a focus", () => {
     const { nodes } = layoutFamilyGraph(sampleGraph(), "nobody");
     expect(nodes.every((n) => n.unrelated === false)).toBe(true);
     expect(nodes.length).toBeGreaterThan(0);
+  });
+
+  describe("immediate kin cluster around the focus", () => {
+    const cx = (nodes: { id: string; x: number; width: number }[], id: string) => {
+      const n = nodes.find((m) => m.id === id)!;
+      return n.x + n.width / 2;
+    };
+
+    it("keeps the father adjacent to the focus despite his 4 siblings", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const you = cx(nodes, "you");
+      // The father is an immediate connection: he must sit within one column
+      // of the focus, never dragged out to the centre of his sibling block.
+      expect(Math.abs(cx(nodes, "dad") - you)).toBeLessThanOrEqual(CARD_W + 60);
+    });
+
+    it("places the immediate father closer than the distant uncles", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const you = cx(nodes, "you");
+      const dad = Math.abs(cx(nodes, "dad") - you);
+      const uncles = ["du0", "du1", "du2", "du3"].map((u) =>
+        Math.abs(cx(nodes, u) - you),
+      );
+      expect(dad).toBeLessThan(Math.min(...uncles));
+    });
+
+    it("keeps ancestors above the focus and descendants below", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const y = (id: string) => nodes.find((m) => m.id === id)!.y;
+      expect(y("dad")).toBeLessThan(y("you"));
+      expect(y("gpa")).toBeLessThan(y("dad"));
+    });
+
+    it("never overlaps two person cards", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const people = nodes.filter((n) => n.kind === "person");
+      for (let i = 0; i < people.length; i++) {
+        for (let j = i + 1; j < people.length; j++) {
+          const a = people[i];
+          const b = people[j];
+          const overlap =
+            a.x < b.x + b.width &&
+            b.x < a.x + a.width &&
+            a.y < b.y + b.height &&
+            b.y < a.y + a.height;
+          expect(overlap).toBe(false);
+        }
+      }
+    });
   });
 });
