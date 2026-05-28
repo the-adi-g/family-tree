@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { upload } from "@vercel/blob/client";
 import imageCompression from "browser-image-compression";
 import { logError, logInfo, errMessage } from "@/lib/log";
 
@@ -78,16 +77,20 @@ export function PhotoUpload({
       });
 
       logInfo("photo", "upload start", { name: compressed.name });
-      const blob = await withTimeout(
-        upload(`persons/${personId}/${compressed.name}`, compressed, {
-          access: "public",
-          handleUploadUrl: "/api/blob/upload",
-        }),
+      const form = new FormData();
+      form.append("file", compressed);
+      form.append("personId", personId);
+      const res = await withTimeout(
+        fetch("/api/blob/upload", { method: "POST", body: form }),
         UPLOAD_TIMEOUT_MS,
         "upload",
       );
-      logInfo("photo", "upload done", { url: blob.url });
-      onUploaded(blob.url);
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error ?? `Upload failed (${res.status})`);
+      }
+      logInfo("photo", "upload done", { url: data.url });
+      onUploaded(data.url);
     } catch (e) {
       const msg = errMessage(e);
       logError("photo", "upload failed", { personId, error: msg });

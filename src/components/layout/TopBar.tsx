@@ -31,7 +31,7 @@ export function TopBar({
             <>
               <Link
                 href="/person/new"
-                className="hidden sm:inline-flex h-9 px-3 items-center text-[13px] text-foreground bg-accent text-[#f5efe3] hover:bg-accent-hover rounded-sm transition-colors duration-150"
+                className="hidden sm:inline-flex h-9 px-3 items-center text-[13px] bg-accent text-white hover:bg-accent-hover rounded-sm transition-colors duration-150"
               >
                 + Add person
               </Link>
