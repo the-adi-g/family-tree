@@ -110,15 +110,16 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
       {!collapsed && (
         <div className="mt-auto pt-6 border-t border-rule">
           <div className="small-caps mb-2">Contact</div>
-          <p className="text-[13px] text-foreground-soft leading-snug">
-            Issues, or need access?{" "}
-            <a
-              href="mailto:owner@example.com"
-              className="text-accent hover:text-accent-hover underline-offset-2 hover:underline break-all"
-            >
-              owner@example.com
-            </a>
+          <p className="text-[13px] text-foreground-soft leading-snug mb-2">
+            Issues, or need access?
           </p>
+          <a
+            href="mailto:owner@example.com"
+            title="owner@example.com"
+            className="inline-flex items-center gap-1 text-[13px] text-accent hover:text-accent-hover underline-offset-2 hover:underline whitespace-nowrap"
+          >
+            Email Aditya <span aria-hidden>↗</span>
+          </a>
         </div>
       )}
     </aside>

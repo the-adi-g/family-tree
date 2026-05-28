@@ -34,6 +34,7 @@ interface Props {
   personById: Record<string, Person>;
   initialFocusId: string;
   filter: PersonFilter;
+  personCount: number;
 }
 
 interface CompareState {
@@ -114,7 +115,7 @@ const UnionNode = memo(function UnionNode() {
 
 const nodeTypes = { person: PersonCardNode, union: UnionNode };
 
-function Inner({ graph, personById, initialFocusId, filter }: Props) {
+function Inner({ graph, personById, initialFocusId, filter, personCount }: Props) {
   const router = useRouter();
   const { setCenter } = useReactFlow();
 
@@ -272,8 +273,8 @@ function Inner({ graph, personById, initialFocusId, filter }: Props) {
   }, [compare]);
 
   return (
-    <div className="relative">
-      <div className="text-[12px] text-foreground-faint mb-2">
+    <div className="relative flex flex-col h-full min-h-0">
+      <div className="text-[12px] text-foreground-faint mb-2 shrink-0">
         Tip: click a card to center it,{" "}
         <kbd className="px-1 border border-rule rounded-[3px]">Shift</kbd>+click
         another to compare relationships. Drag to pan, scroll to zoom.
@@ -293,7 +294,7 @@ function Inner({ graph, personById, initialFocusId, filter }: Props) {
         )}
       </div>
       {compare && (
-        <div className="mb-3 rounded-[6px] border border-accent/40 bg-surface-elevated px-4 py-3 flex items-start gap-3">
+        <div className="mb-3 shrink-0 rounded-[6px] border border-accent/40 bg-surface-elevated px-4 py-3 flex items-start gap-3">
           <div className="flex-1">
             <div className="font-display text-[16px] text-foreground">
               {compare.label}
@@ -321,10 +322,7 @@ function Inner({ graph, personById, initialFocusId, filter }: Props) {
           </button>
         </div>
       )}
-      <div
-        className="w-full rounded-[8px] border border-rule bg-surface overflow-hidden"
-        style={{ height: "calc(100vh - 240px)", minHeight: 480 }}
-      >
+      <div className="relative flex-1 min-h-0 w-full rounded-[8px] border border-rule bg-surface overflow-hidden">
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -340,8 +338,11 @@ function Inner({ graph, personById, initialFocusId, filter }: Props) {
         >
           <Background gap={28} color="var(--rule)" />
           <Controls showInteractive={false} />
-          <MiniMap pannable zoomable nodeStrokeWidth={2} />
+          <MiniMap position="top-right" pannable zoomable nodeStrokeWidth={2} />
         </ReactFlow>
+        <div className="absolute bottom-2 right-2 z-10 pointer-events-none rounded-[4px] border border-rule bg-surface/85 backdrop-blur-sm px-2 py-1 text-[12px] text-foreground-soft tabular">
+          {personCount} {personCount === 1 ? "person" : "people"}
+        </div>
       </div>
       <PersonModal
         personId={modalPersonId}

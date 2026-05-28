@@ -61,19 +61,14 @@ export default async function HomePage({
         : ownerId ?? graph.persons[0]!.id;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between">
-        <h1 className="font-display text-[36px] tracking-tight">Your family</h1>
-        <span className="text-[13px] text-foreground-soft tabular">
-          {total} {total === 1 ? "person" : "people"}
-        </span>
-      </div>
+    <div className="flex flex-col gap-2 h-full min-h-0">
       <TreeFilterBar />
       <FamilyGraphCanvas
         graph={graph}
         personById={personById}
         initialFocusId={focusId}
         filter={filter}
+        personCount={total}
       />
     </div>
   );

@@ -28,29 +28,30 @@ export default async function AppLayout({
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen">
+    // Fixed-height app shell: the viewport never scrolls; only <main> scrolls
+    // internally, so the tree page fills the screen exactly.
+    <div className="h-[100dvh] overflow-hidden flex flex-col">
       <TopBar userEmail={session.user.email ?? null} isAdmin={isAdmin} />
       <CommandK
         graph={graph}
         meId={session.user.personId}
         people={people}
       />
-      <div className="flex-1 flex w-full">
+      <div className="flex-1 flex w-full min-h-0">
         <Sidebar isAdmin={isAdmin} />
-        <main className="flex-1 min-w-0 px-6 py-8 page-fade">{children}</main>
+        <main className="flex-1 min-w-0 overflow-y-auto px-6 py-6 page-fade">
+          {children}
+        </main>
       </div>
-      <footer className="border-t border-rule mt-12">
-        <div className="px-6 py-5 flex items-center justify-between text-[12px] text-foreground-faint">
+      <footer className="border-t border-rule shrink-0">
+        <div className="px-6 py-2.5 flex items-center justify-between text-[12px] text-foreground-faint">
           <span className="tabular">Khaandaan — a private family archive</span>
-          <span>
-            Issues or need access?{" "}
-            <a
-              href="mailto:owner@example.com"
-              className="text-accent hover:text-accent-hover"
-            >
-              owner@example.com
-            </a>
-          </span>
+          <a
+            href="mailto:owner@example.com"
+            className="text-accent hover:text-accent-hover whitespace-nowrap"
+          >
+            Email Aditya ↗
+          </a>
         </div>
       </footer>
     </div>
