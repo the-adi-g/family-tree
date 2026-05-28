@@ -25,6 +25,7 @@ interface FullPerson {
   birthplace: string | null;
   occupation: string | null;
   bio: string | null;
+  updatedAt: Date | string;
 }
 
 export function PersonDetailEditor({ person }: { person: FullPerson }) {
@@ -32,6 +33,10 @@ export function PersonDetailEditor({ person }: { person: FullPerson }) {
     ...person,
     maidenName: person.maidenName ?? null,
     nickname: person.nickname ?? null,
+    updatedAt:
+      typeof person.updatedAt === "string"
+        ? person.updatedAt
+        : person.updatedAt.toISOString(),
   };
   const router = useRouter();
   const [editing, setEditing] = useState(false);

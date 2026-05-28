@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Field } from "@/components/design/Field";
 import { Button } from "@/components/design/Button";
 import { SectionLabel } from "@/components/design/Label";
 import { createPersonServer } from "@/app/actions/person";
@@ -11,6 +10,12 @@ import {
   PersonCombobox,
   type ComboboxPerson,
 } from "@/components/person/PersonCombobox";
+import {
+  PersonFields,
+  toPersonCore,
+  emptyPersonFields,
+  type PersonFieldValues,
+} from "@/components/person/PersonFields";
 
 type ExistingPerson = ComboboxPerson;
 
@@ -29,29 +34,24 @@ export function AddPersonForm({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   const [connectId, setConnectId] = useState(prefillConnect ?? "");
   const [connectKind, setConnectKind] = useState<ConnectionRequest["kind"]>(
     prefillKind ?? "child",
   );
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [maidenName, setMaidenName] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [gender, setGender] = useState<"male" | "female" | "other" | "unknown">(
-    "unknown",
-  );
-  const [dob, setDob] = useState("");
-  const [dod, setDod] = useState("");
-  const [isLiving, setIsLiving] = useState(true);
-  const [birthplace, setBirthplace] = useState("");
-  const [occupation, setOccupation] = useState("");
-  const [bio, setBio] = useState("");
+  const [values, setValues] = useState<PersonFieldValues>(emptyPersonFields);
+  const set = <K extends keyof PersonFieldValues>(
+    key: K,
+    value: PersonFieldValues[K],
+  ) => setValues((v) => ({ ...v, [key]: value }));
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    if (savingRef.current) return;
+    savingRef.current = true;
     start(async () => {
       try {
         let connection: ConnectionRequest | null = null;
@@ -69,26 +69,20 @@ export function AddPersonForm({
                   ? { kind: "parent", existingId: connectId }
                   : { kind: "child", existingId: connectId };
         }
-        const r = await createPersonServer(
-          {
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            maidenName: maidenName.trim() || null,
-            nickname: nickname.trim() || null,
-            gender,
-            dob: dob || null,
-            dod: dod || null,
-            isLiving: dod ? false : isLiving,
-            isPlaceholder: false,
-            birthplace: birthplace.trim() || null,
-            occupation: occupation.trim() || null,
-            bio: bio.trim() || null,
-          } as never,
+        const res = await createPersonServer(
+          { ...toPersonCore(values), isPlaceholder: false } as never,
           connection,
         );
-        router.push(`/person/${r.id}`);
+        if (!res.ok) {
+          setErr(res.message);
+          return;
+        }
+        // Land on the tree centered on the person we just added.
+        router.push(`/?focus=${res.id}`);
       } catch (e) {
         setErr(e instanceof Error ? e.message : "save failed");
+      } finally {
+        savingRef.current = false;
       }
     });
   }
@@ -130,93 +124,7 @@ export function AddPersonForm({
         </section>
       )}
 
-      <section className="flex flex-col gap-4">
-        <SectionLabel>Person</SectionLabel>
-        <div className="grid grid-cols-2 gap-4">
-          <Field
-            label="First name"
-            value={firstName}
-            onChange={(e) => setFirstName(e.currentTarget.value)}
-            required
-            autoFocus
-          />
-          <Field
-            label="Last name"
-            value={lastName}
-            onChange={(e) => setLastName(e.currentTarget.value)}
-          />
-          <Field
-            label="Maiden name"
-            value={maidenName}
-            onChange={(e) => setMaidenName(e.currentTarget.value)}
-          />
-          <Field
-            label="Nickname"
-            value={nickname}
-            onChange={(e) => setNickname(e.currentTarget.value)}
-          />
-          <div className="flex flex-col gap-1.5">
-            <label className="small-caps">Gender</label>
-            <select
-              value={gender}
-              onChange={(e) =>
-                setGender(e.currentTarget.value as typeof gender)
-              }
-              className="h-10 px-2 border-b border-rule bg-transparent focus:border-accent focus:outline-none text-[15px]"
-            >
-              <option value="unknown">unknown</option>
-              <option value="male">male</option>
-              <option value="female">female</option>
-              <option value="other">other</option>
-            </select>
-          </div>
-          <Field
-            label="Date of birth"
-            type="date"
-            value={dob}
-            onChange={(e) => setDob(e.currentTarget.value)}
-          />
-          <Field
-            label="Date of death"
-            type="date"
-            value={dod}
-            onChange={(e) => setDod(e.currentTarget.value)}
-            hint="leave blank if living"
-          />
-          <label className="flex items-center gap-2 pt-6 text-[14px]">
-            <input
-              type="checkbox"
-              checked={isLiving}
-              disabled={!!dod}
-              onChange={(e) => setIsLiving(e.currentTarget.checked)}
-            />
-            Still living
-          </label>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <SectionLabel>Optional</SectionLabel>
-        <Field
-          label="Birthplace"
-          value={birthplace}
-          onChange={(e) => setBirthplace(e.currentTarget.value)}
-        />
-        <Field
-          label="Occupation"
-          value={occupation}
-          onChange={(e) => setOccupation(e.currentTarget.value)}
-        />
-        <div className="flex flex-col gap-1.5">
-          <label className="small-caps">Notes / bio</label>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.currentTarget.value)}
-            rows={5}
-            className="border-b border-rule bg-transparent p-2 text-[15px] font-display leading-relaxed focus:border-accent focus:outline-none resize-y"
-          />
-        </div>
-      </section>
+      <PersonFields values={values} set={set} />
 
       {err && <div className="text-accent text-sm">{err}</div>}
 

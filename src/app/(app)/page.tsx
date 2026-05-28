@@ -1,10 +1,11 @@
 import { requireSession } from "@/lib/auth/roles";
 import { countPersons, getFullGraph } from "@/lib/db/queries";
-import { FamilyChartCanvas } from "@/components/tree/FamilyChartCanvas";
+import { FamilyGraphCanvas } from "@/components/tree/FamilyGraphCanvas";
 import { TreeFilterBar } from "@/components/tree/TreeFilterBar";
 import { filterFromSearchParams } from "@/lib/filters/personFilter";
 import { Card } from "@/components/design/Card";
 import { Button } from "@/components/design/Button";
+import { OWNER_SEED_PERSON } from "@/lib/constants";
 import Link from "next/link";
 
 export default async function HomePage({
@@ -44,10 +45,20 @@ export default async function HomePage({
   const sp = await searchParams;
   const filter = filterFromSearchParams(sp);
 
+  // Center priority: an explicit ?focus → the logged-in user ("you") → the
+  // owner (Aditya) → first person. Never an arbitrary/unordered node.
+  const requestedFocus = typeof sp.focus === "string" ? sp.focus : undefined;
+  const ownerId = graph.persons.find(
+    (p) =>
+      p.firstName === OWNER_SEED_PERSON.firstName &&
+      (p.lastName ?? "") === OWNER_SEED_PERSON.lastName,
+  )?.id;
   const focusId =
-    session.user.personId && personById[session.user.personId]
-      ? session.user.personId
-      : graph.persons[0]!.id;
+    requestedFocus && personById[requestedFocus]
+      ? requestedFocus
+      : session.user.personId && personById[session.user.personId]
+        ? session.user.personId
+        : ownerId ?? graph.persons[0]!.id;
 
   return (
     <div className="flex flex-col gap-3">
@@ -58,7 +69,7 @@ export default async function HomePage({
         </span>
       </div>
       <TreeFilterBar />
-      <FamilyChartCanvas
+      <FamilyGraphCanvas
         graph={graph}
         personById={personById}
         initialFocusId={focusId}

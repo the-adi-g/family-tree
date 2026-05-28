@@ -217,7 +217,9 @@ describe("dummy family scenario — Aditya + father + mother + sister", () => {
 
     // Deleting Dad would orphan Grandpa
     const { deletePerson } = await import("@/lib/persons/actions");
-    await expect(deletePerson(db, null, dad.id)).rejects.toThrowError(/orphan/i);
+    await expect(deletePerson(db, null, dad.id)).rejects.toMatchObject({
+      code: "WOULD_ORPHAN",
+    });
 
     // Deleting Grandpa (a leaf) is fine
     await deletePerson(db, null, grandpa.id);

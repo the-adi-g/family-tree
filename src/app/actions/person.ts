@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db/client";
 import { requireSession } from "@/lib/auth/roles";
+import { logError, errMessage } from "@/lib/log";
 import {
   createPerson as createPersonAction,
   updatePerson as updatePersonAction,
@@ -12,42 +13,82 @@ import {
   updatePartnership as updatePartnershipAction,
   removeParentChild as removeParentChildAction,
   removePartnership as removePartnershipAction,
+  ActionError,
   type ConnectionRequest,
   type PersonInput,
 } from "@/lib/persons/actions";
+
+/**
+ * Known, user-facing failures are returned (not thrown) so their messages
+ * survive Next.js's production error masking. Unknown errors are rethrown.
+ */
+export type ActionFailure = { ok: false; code: string; message: string };
 
 function invalidate() {
   revalidatePath("/", "layout");
 }
 
+/**
+ * Log a failed mutation and convert a known `ActionError` into a returnable
+ * failure (so its message survives Next's prod error masking). Unknown errors
+ * are rethrown for the framework to handle.
+ */
+function fail(
+  scope: string,
+  ctx: Record<string, unknown>,
+  e: unknown,
+): ActionFailure {
+  logError(scope, "failed", { ...ctx, error: errMessage(e) });
+  if (e instanceof ActionError) {
+    return { ok: false, code: e.code, message: e.message };
+  }
+  throw e;
+}
+
 export async function createPersonServer(
   input: PersonInput,
   connection: ConnectionRequest | null,
-) {
+): Promise<{ ok: true; id: string } | ActionFailure> {
   const session = await requireSession();
-  const result = await createPersonAction(
-    db,
-    session.user.id,
-    input,
-    connection,
-  );
+  let result;
+  try {
+    result = await createPersonAction(db, session.user.id, input, connection);
+  } catch (e) {
+    return fail("createPerson", {
+      actor: session.user.id,
+      connection: connection?.kind ?? null,
+    }, e);
+  }
   invalidate();
-  return result;
+  return { ok: true, id: result.id };
 }
 
 export async function updatePersonServer(
   id: string,
   patch: Partial<PersonInput>,
-) {
+  expectedUpdatedAt?: string | null,
+): Promise<{ ok: true } | ActionFailure> {
   const session = await requireSession();
-  await updatePersonAction(db, session.user.id, id, patch);
+  try {
+    await updatePersonAction(db, session.user.id, id, patch, expectedUpdatedAt);
+  } catch (e) {
+    return fail("updatePerson", { personId: id, actor: session.user.id }, e);
+  }
   invalidate();
+  return { ok: true };
 }
 
-export async function deletePersonServer(id: string) {
+export async function deletePersonServer(
+  id: string,
+): Promise<{ ok: true } | ActionFailure> {
   const session = await requireSession();
-  await deletePersonAction(db, session.user.id, id);
+  try {
+    await deletePersonAction(db, session.user.id, id);
+  } catch (e) {
+    return fail("deletePerson", { personId: id, actor: session.user.id }, e);
+  }
   invalidate();
+  return { ok: true };
 }
 
 export async function addParentChildServer(

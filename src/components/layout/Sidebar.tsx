@@ -9,9 +9,8 @@ const NAV = [
   { href: "/", label: "Tree" },
   { href: "/people", label: "Directory" },
   { href: "/compare", label: "Compare" },
+  { href: "/settings", label: "Settings" },
 ];
-
-const MANAGE_NAV = [{ href: "/person/new", label: "+ Add person" }];
 
 const ADMIN_NAV = [{ href: "/admin", label: "Admin" }];
 
@@ -104,19 +103,8 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
       </button>
 
       <nav className="flex flex-col gap-0.5">
-        {!collapsed && <div className="small-caps mb-2 px-0">Navigate</div>}
         {NAV.map(renderLink)}
-      </nav>
-
-      <nav className="flex flex-col gap-0.5">
-        {!collapsed && <div className="small-caps mb-2">Manage</div>}
-        {MANAGE_NAV.map(renderLink)}
-        {isAdmin && (
-          <>
-            {ADMIN_NAV.map(renderLink)}
-            {renderLink({ href: "/settings", label: "Settings" })}
-          </>
-        )}
+        {isAdmin && ADMIN_NAV.map(renderLink)}
       </nav>
 
       {!collapsed && (

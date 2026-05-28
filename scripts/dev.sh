@@ -108,6 +108,9 @@ cmd_up() {
   log "seeding (pnpm bootstrap)…"
   pnpm bootstrap
 
+  log "seeding large placeholder family for testing (pnpm seed:large)…"
+  pnpm seed:large
+
   log "starting dev server on http://localhost:$DEV_PORT (Ctrl+C to stop)"
   log "tip: run 'scripts/dev.sh down' in another shell for a full teardown."
   # `exec` so signals (Ctrl+C) reach pnpm/next directly.

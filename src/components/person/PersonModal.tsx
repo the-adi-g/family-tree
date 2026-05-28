@@ -263,5 +263,6 @@ function toEditable(p: Person): EditablePerson {
     birthplace: p.birthplace,
     occupation: p.occupation,
     bio: p.bio,
+    updatedAt: p.updatedAt.toISOString(),
   };
 }

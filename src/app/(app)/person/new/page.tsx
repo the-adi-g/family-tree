@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth/roles";
+import { requireSession } from "@/lib/auth/roles";
 import { AddPersonForm } from "@/components/person/AddPersonForm";
 import { db, schema } from "@/lib/db/client";
 
@@ -7,7 +7,7 @@ export default async function NewPersonPage({
 }: {
   searchParams: Promise<{ connect?: string; kind?: string }>;
 }) {
-  await requireAdmin();
+  await requireSession();
   const sp = await searchParams;
   const all = await db
     .select({

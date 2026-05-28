@@ -117,30 +117,8 @@
 }
 
 /* ============================================================
-   family-chart card overrides — match editorial palette
+   family tree card — match editorial palette
    ============================================================ */
-.ft-tree-host {
-  overflow: hidden;
-}
-.ft-tree-host .f3 {
-  font-family: var(--font-sans);
-  background: var(--surface);
-  --female-color: var(--surface-elevated);
-  --male-color: var(--surface-elevated);
-  --genderless-color: var(--surface-elevated);
-  --background-color: var(--surface);
-  --text-color: var(--foreground);
-}
-.ft-tree-host .f3 .card-inner {
-  background: transparent !important;
-  border-radius: 6px;
-  overflow: hidden;
-  padding: 0;
-}
-.ft-tree-host .f3 div.card-main .card-inner,
-.ft-tree-host .f3 div.card:hover .card-inner {
-  background: transparent !important;
-}
 .ft-card {
   display: flex;
   align-items: center;
@@ -218,9 +196,6 @@
   color: var(--foreground-soft);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-.ft-tree-host .f3 .link {
-  stroke: var(--rule);
 }
 .ft-card {
   position: relative;

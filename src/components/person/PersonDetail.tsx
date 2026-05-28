@@ -26,6 +26,7 @@ interface FullPerson {
   birthplace: string | null;
   occupation: string | null;
   bio: string | null;
+  updatedAt: Date;
 }
 
 export interface PersonDetailProps {

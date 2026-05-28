@@ -4,10 +4,12 @@ A private family-tree web app — search-first, with a person-centered detail
 view, an interactive graph, and a kinship calculator. Built with Next.js 16,
 Drizzle + Postgres, and NextAuth.
 
-The home page renders the tree centered on **you**. Each node has hover
-affordances to add a parent, child, spouse, or sibling — so the tree grows
-straight from the canvas. People in the tree do **not** need their own
-accounts; one admin can add records for many.
+The home page renders the **entire** family graph at once — every relative
+(aunts, uncles, cousins, and disconnected people included) laid out in
+generation rows. It opens centered on **you**; click any card to recenter, pan
+and zoom freely. Open a person to add a parent, child, spouse, or sibling, or to
+edit/delete. People in the tree do **not** need their own accounts; any
+signed-in user can add and edit records for many.
 
 ## Stack
 
@@ -17,7 +19,13 @@ React Flow + dagre · Vitest · Playwright.
 
 ## Access model
 
-Two layers, both admin-controlled:
+**Who can do what.** Every signed-in user can browse the tree *and* add, edit,
+and delete people and relationships. The **admin** role is just the owner — it
+unlocks only access management (invitations, approving/denying requests, role
+changes) under **Admin**, plus per-user settings under **Settings** (which is
+available to everyone for linking "you are…" to a person).
+
+**Who can sign in:**
 
 1. **Owner.** Hard-coded as `owner@example.com`. Always admin, always
    allowed, automatically linked to Aditya's node.
@@ -25,8 +33,8 @@ Two layers, both admin-controlled:
    Google at the role specified.
 3. **Pending requests.** Anyone who tries Google sign-in *not* on the
    allowlist is recorded in `access_requests`. The owner sees them in
-   **Admin → Pending** with their Google profile and one-click approves as
-   viewer or admin (or denies).
+   **Admin → Pending** with their Google profile and one-click approves
+   (or denies).
 
 This means: **the URL is not the secret.** Only people you've added (or
 explicitly approved) can sign in.
@@ -63,9 +71,6 @@ redirect URIs.
 pnpm db:push        # apply schema to local Postgres
 pnpm bootstrap      # seed admin + the 4 hard-coded family members
 ```
-
-Seeds **Aditya, Ravi, Meera, Priya** with Ravi+Meera married and both as
-parents of Aditya and Priya — edit `src/lib/constants.ts` to change.
 
 ### 4. Run
 

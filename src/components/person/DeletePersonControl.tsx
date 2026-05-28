@@ -23,7 +23,12 @@ export function DeletePersonControl({
     setErr(null);
     start(async () => {
       try {
-        await deletePersonServer(personId);
+        const res = await deletePersonServer(personId);
+        if (!res.ok) {
+          setErr(res.message);
+          setConfirming(false);
+          return;
+        }
         router.refresh();
         onDeleted?.();
       } catch (e) {
@@ -36,15 +41,7 @@ export function DeletePersonControl({
   if (err) {
     return (
       <div className="flex flex-col gap-2">
-        <div className="text-[13px] text-accent">
-          {err}
-          {err.toLowerCase().includes("orphan") && (
-            <>
-              {" "}
-              Please reach out to an admin to resolve.
-            </>
-          )}
-        </div>
+        <div className="text-[13px] text-accent">{err}</div>
         <Button
           type="button"
           variant="secondary"

@@ -5,6 +5,7 @@ import { db, schema } from "@/lib/db/client";
 import { requireAdmin, requireSession } from "@/lib/auth/roles";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { logInfo } from "@/lib/log";
 
 const emailSchema = z.string().email().transform((s) => s.toLowerCase().trim());
 
@@ -24,6 +25,7 @@ export async function inviteEmail(email: string, role: "admin" | "viewer") {
     action: "create",
     diff: { email: parsed, role },
   });
+  logInfo("admin", "invited email", { email: parsed, role, by: session.user.id });
   revalidatePath("/admin");
 }
 
@@ -42,6 +44,11 @@ export async function revokeInvite(email: string) {
     entityType: "invited_email",
     action: "delete",
     diff: { email: parsed },
+  });
+  logInfo("admin", "revoked invite", {
+    email: parsed,
+    killedSessions: !!u,
+    by: session.user.id,
   });
   revalidatePath("/admin");
 }
@@ -89,6 +96,11 @@ export async function approveAccessRequest(
     action: "update",
     diff: { email: parsed, approvedAs: role },
   });
+  logInfo("admin", "approved access request", {
+    email: parsed,
+    role,
+    by: session.user.id,
+  });
   revalidatePath("/admin");
 }
 
@@ -102,5 +114,6 @@ export async function denyAccessRequest(email: string) {
     action: "delete",
     diff: { email: parsed },
   });
+  logInfo("admin", "denied access request", { email: parsed, by: session.user.id });
   revalidatePath("/admin");
 }

@@ -3,6 +3,56 @@
 import { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import imageCompression from "browser-image-compression";
+import { logError, logInfo, errMessage } from "@/lib/log";
+
+/** Reject if a promise hasn't settled within `ms`, so the UI can't hang. */
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(
+      () => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)),
+      ms,
+    );
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
+// Keep the downscaled file comfortably under the server's size cap so a
+// legitimately large photo is scaled down instead of rejected.
+const TARGET_MAX_MB = 1.5;
+const TARGET_MAX_DIM = 1600;
+const COMPRESS_TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+async function compress(file: File): Promise<File> {
+  const opts = { maxSizeMB: TARGET_MAX_MB, maxWidthOrHeight: TARGET_MAX_DIM };
+  try {
+    return await withTimeout(
+      imageCompression(file, { ...opts, useWebWorker: true }),
+      COMPRESS_TIMEOUT_MS,
+      "image processing",
+    );
+  } catch (e) {
+    // The web worker can fail to instantiate (CSP/bundler quirks) and stall;
+    // retry once on the main thread before giving up.
+    logInfo("photo", "worker compression failed; retrying on main thread", {
+      error: errMessage(e),
+    });
+    return withTimeout(
+      imageCompression(file, { ...opts, useWebWorker: false }),
+      COMPRESS_TIMEOUT_MS,
+      "image processing",
+    );
+  }
+}
 
 export function PhotoUpload({
   personId,
@@ -20,22 +70,28 @@ export function PhotoUpload({
     setErr(null);
     setBusy(true);
     try {
-      const compressed = await imageCompression(file, {
-        maxSizeMB: 2,
-        maxWidthOrHeight: 1600,
-        useWebWorker: true,
+      logInfo("photo", "compress start", { bytes: file.size, type: file.type });
+      const compressed = await compress(file);
+      logInfo("photo", "compress done", {
+        beforeBytes: file.size,
+        afterBytes: compressed.size,
       });
-      const blob = await upload(
-        `persons/${personId}/${compressed.name}`,
-        compressed,
-        {
+
+      logInfo("photo", "upload start", { name: compressed.name });
+      const blob = await withTimeout(
+        upload(`persons/${personId}/${compressed.name}`, compressed, {
           access: "public",
           handleUploadUrl: "/api/blob/upload",
-        },
+        }),
+        UPLOAD_TIMEOUT_MS,
+        "upload",
       );
+      logInfo("photo", "upload done", { url: blob.url });
       onUploaded(blob.url);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "upload failed");
+      const msg = errMessage(e);
+      logError("photo", "upload failed", { personId, error: msg });
+      setErr(msg);
     } finally {
       setBusy(false);
     }

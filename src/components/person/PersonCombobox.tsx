@@ -2,6 +2,7 @@
 
 import { Command } from "cmdk";
 import { useEffect, useId, useRef, useState } from "react";
+import { initials } from "@/lib/format";
 
 export interface ComboboxPerson {
   id: string;
@@ -182,14 +183,4 @@ export function PersonCombobox({
       )}
     </div>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((s) => s[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 }

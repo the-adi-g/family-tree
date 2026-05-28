@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { db, schema } from "@/lib/db/client";
 import { eq } from "drizzle-orm";
 import { isOwnerEmail, OWNER_SEED_PERSON } from "@/lib/constants";
+import { logInfo } from "@/lib/log";
 
 declare module "next-auth" {
   interface Session {
@@ -128,6 +129,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           .where(eq(schema.users.email, email))
           .limit(1)
       )[0];
+      if (!u) {
+        // A valid JWT email with no matching users row: the user was removed
+        // or the row hasn't been provisioned yet. We fall back to viewer, but
+        // log it because this silently downgrades admins → intermittent 404s
+        // on admin-only resources.
+        logInfo("auth", "session email has no users row; defaulting to viewer", {
+          email,
+        });
+      }
       session.user.id = u?.id ?? "";
       session.user.email = email;
       session.user.role = u?.role ?? "viewer";

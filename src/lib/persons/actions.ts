@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, or, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import * as schema from "@/lib/db/schema";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -199,104 +199,109 @@ export async function createPerson(
     }
   }
 
-  // Insert the new person
-  const inserted = await db
-    .insert(schema.persons)
-    .values({
-      firstName: input.firstName,
-      lastName: input.lastName ?? "",
-      displayName: displayNameFor(input),
-      maidenName: input.maidenName ?? null,
-      nickname: input.nickname ?? null,
-      gender: input.gender,
-      dob: input.dob ?? null,
-      dod: input.dod ?? null,
-      isLiving: input.isLiving,
-      isPlaceholder: input.isPlaceholder,
-      photoUrl: input.photoUrl ?? null,
-      birthplace: input.birthplace ?? null,
-      occupation: input.occupation ?? null,
-      bio: input.bio ?? null,
-      createdBy: actorId,
-    })
-    .returning({ id: schema.persons.id });
+  // Insert the person and wire its connection atomically: a failure anywhere
+  // (e.g. a bad edge) must roll back the person too, so we never strand an
+  // orphan that shows in the directory but not the tree.
+  const newId = await db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(schema.persons)
+      .values({
+        firstName: input.firstName,
+        lastName: input.lastName ?? "",
+        displayName: displayNameFor(input),
+        maidenName: input.maidenName ?? null,
+        nickname: input.nickname ?? null,
+        gender: input.gender,
+        dob: input.dob ?? null,
+        dod: input.dod ?? null,
+        isLiving: input.isLiving,
+        isPlaceholder: input.isPlaceholder,
+        photoUrl: input.photoUrl ?? null,
+        birthplace: input.birthplace ?? null,
+        occupation: input.occupation ?? null,
+        bio: input.bio ?? null,
+        createdBy: actorId,
+      })
+      .returning({ id: schema.persons.id });
 
-  const newId = inserted[0]!.id;
+    const id = inserted[0]!.id;
 
-  // Wire the requested connection
-  if (connection) {
-    switch (connection.kind) {
-      case "parent": {
-        await db.insert(schema.parentChild).values({
-          childId: connection.existingId,
-          parentId: newId,
-          kind: connection.parentKind ?? "biological",
-        });
-        break;
-      }
-      case "child": {
-        await db.insert(schema.parentChild).values({
-          childId: newId,
-          parentId: connection.existingId,
-          kind: connection.parentKind ?? "biological",
-        });
-        break;
-      }
-      case "spouse": {
-        const [a, b] = canonical(connection.existingId, newId);
-        await db.insert(schema.partnerships).values({
-          personAId: a,
-          personBId: b,
-          kind: connection.partnershipKind ?? "marriage",
-          status: "current",
-        });
-        break;
-      }
-      case "sibling": {
-        // Find existing person's parents
-        const parents = await db
-          .select({ parentId: schema.parentChild.parentId })
-          .from(schema.parentChild)
-          .where(eq(schema.parentChild.childId, connection.existingId));
-
-        if (parents.length === 0) {
-          // Create a placeholder parent and attach both as children of it
-          const ph = await db
-            .insert(schema.persons)
-            .values({
-              firstName: "Unknown",
-              lastName: "",
-              displayName: "Unknown Parent",
-              gender: "unknown",
-              isLiving: false,
-              isPlaceholder: true,
-              createdBy: actorId,
-            })
-            .returning({ id: schema.persons.id });
-          const phId = ph[0]!.id;
-          await db
-            .insert(schema.parentChild)
-            .values({ childId: connection.existingId, parentId: phId });
-          await db
-            .insert(schema.parentChild)
-            .values({ childId: newId, parentId: phId });
-          await logAudit(db, actorId, "person", phId, "create", {
-            placeholder: true,
-            reason: "sibling placeholder",
+    // Wire the requested connection
+    if (connection) {
+      switch (connection.kind) {
+        case "parent": {
+          await tx.insert(schema.parentChild).values({
+            childId: connection.existingId,
+            parentId: id,
+            kind: connection.parentKind ?? "biological",
           });
-        } else {
-          for (const { parentId } of parents) {
-            await db
-              .insert(schema.parentChild)
-              .values({ childId: newId, parentId });
-          }
+          break;
         }
-        break;
+        case "child": {
+          await tx.insert(schema.parentChild).values({
+            childId: id,
+            parentId: connection.existingId,
+            kind: connection.parentKind ?? "biological",
+          });
+          break;
+        }
+        case "spouse": {
+          const [a, b] = canonical(connection.existingId, id);
+          await tx.insert(schema.partnerships).values({
+            personAId: a,
+            personBId: b,
+            kind: connection.partnershipKind ?? "marriage",
+            status: "current",
+          });
+          break;
+        }
+        case "sibling": {
+          // Find existing person's parents
+          const parents = await tx
+            .select({ parentId: schema.parentChild.parentId })
+            .from(schema.parentChild)
+            .where(eq(schema.parentChild.childId, connection.existingId));
+
+          if (parents.length === 0) {
+            // Create a placeholder parent and attach both as children of it
+            const ph = await tx
+              .insert(schema.persons)
+              .values({
+                firstName: "Unknown",
+                lastName: "",
+                displayName: "Unknown Parent",
+                gender: "unknown",
+                isLiving: false,
+                isPlaceholder: true,
+                createdBy: actorId,
+              })
+              .returning({ id: schema.persons.id });
+            const phId = ph[0]!.id;
+            await tx
+              .insert(schema.parentChild)
+              .values({ childId: connection.existingId, parentId: phId });
+            await tx
+              .insert(schema.parentChild)
+              .values({ childId: id, parentId: phId });
+            await logAudit(tx, actorId, "person", phId, "create", {
+              placeholder: true,
+              reason: "sibling placeholder",
+            });
+          } else {
+            for (const { parentId } of parents) {
+              await tx
+                .insert(schema.parentChild)
+                .values({ childId: id, parentId });
+            }
+          }
+          break;
+        }
       }
     }
-  }
 
-  await logAudit(db, actorId, "person", newId, "create", { ...input });
+    await logAudit(tx, actorId, "person", id, "create", { ...input });
+    return id;
+  });
 
   return { id: newId };
 }
@@ -306,12 +311,25 @@ export async function updatePerson(
   actorId: string | null,
   id: string,
   rawPatch: unknown,
+  expectedUpdatedAt?: string | null,
 ): Promise<void> {
   const patch = personInputPartial.parse(rawPatch);
   const existing = (
     await db.select().from(schema.persons).where(eq(schema.persons.id, id)).limit(1)
   )[0];
   if (!existing) throw new ActionError("Person not found", "NOT_FOUND");
+
+  // Optimistic concurrency: if the caller loaded the record at a known
+  // updatedAt and it has since changed, refuse to overwrite a newer edit.
+  if (
+    expectedUpdatedAt &&
+    existing.updatedAt.getTime() !== new Date(expectedUpdatedAt).getTime()
+  ) {
+    throw new ActionError(
+      "This person was changed by someone else. Reload and try again.",
+      "CONFLICT",
+    );
+  }
 
   const next = { ...existing, ...patch };
   const updates: Partial<typeof schema.persons.$inferInsert> = {
@@ -374,8 +392,14 @@ export async function deletePerson(
     [id],
   );
   if (!check.ok) {
+    const names = (
+      await db
+        .select({ id: schema.persons.id, name: schema.persons.displayName })
+        .from(schema.persons)
+        .where(inArray(schema.persons.id, check.orphaned))
+    ).map((r) => r.name);
     throw new ActionError(
-      `Deletion would orphan: ${check.orphaned.join(", ")}`,
+      `Deleting ${existing.displayName} would disconnect ${names.join(", ")} from the tree. Reconnect them first, or edit this person instead of deleting.`,
       "WOULD_ORPHAN",
     );
   }

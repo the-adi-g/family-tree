@@ -11,12 +11,10 @@ const NAV = [
   { href: "/people", label: "Directory" },
   { href: "/compare", label: "Compare" },
   { href: "/person/new", label: "+ Add person" },
-];
-
-const ADMIN_NAV = [
-  { href: "/admin", label: "Admin" },
   { href: "/settings", label: "Settings" },
 ];
+
+const ADMIN_NAV = [{ href: "/admin", label: "Admin" }];
 
 export function MobileNavTrigger({ isAdmin = false }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);

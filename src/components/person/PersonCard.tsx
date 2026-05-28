@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { initials } from "@/lib/format";
 
 export interface PersonCardProps {
   id: string;
@@ -12,16 +13,6 @@ export interface PersonCardProps {
   relationship?: string | null;
   meta?: string | null;
   size?: "sm" | "md";
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map((s) => s[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 }
 
 function lifeSpan(dob?: string | null, dod?: string | null, isLiving?: boolean) {
