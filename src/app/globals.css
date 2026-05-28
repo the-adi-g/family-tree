@@ -144,6 +144,17 @@
 .ft-card-dim {
   opacity: 0.25;
 }
+/* When the graph re-roots on a newly focused person, nodes glide to their
+   new positions instead of jumping. Scoped to our canvas so it only affects
+   layout changes (nodes aren't draggable; panning moves the viewport). */
+.ft-graph .react-flow__node {
+  transition: transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft-graph .react-flow__node {
+    transition: none;
+  }
+}
 .ft-card-photo {
   width: 56px;
   height: 56px;

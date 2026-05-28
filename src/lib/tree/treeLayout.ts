@@ -26,6 +26,8 @@ export interface LayoutNode {
   y: number;
   width: number;
   height: number;
+  /** true when this node is NOT in the focused person's component */
+  unrelated: boolean;
 }
 
 export interface LayoutEdge {
@@ -43,7 +45,10 @@ export interface TreeLayout {
 
 const isUnionId = (id: string) => id.startsWith("u:");
 
-export function layoutFamilyGraph(graph: FamilyGraph): TreeLayout {
+export function layoutFamilyGraph(
+  graph: FamilyGraph,
+  focusId?: string,
+): TreeLayout {
   const idx = indexGraph(graph);
 
   // 1. Build union nodes keyed by their exact parent-set.
@@ -110,10 +115,13 @@ export function layoutFamilyGraph(graph: FamilyGraph): TreeLayout {
     components.push(comp);
   }
 
-  // 4. Lay out each component with dagre, then tile horizontally.
-  const nodes: LayoutNode[] = [];
-  let xCursor = 0;
-  let maxHeight = 0;
+  // 4. Lay out each component with dagre into *local* (top-left) coordinates.
+  interface PlacedComponent {
+    nodes: LayoutNode[];
+    width: number;
+    containsFocus: boolean;
+  }
+  const placed: PlacedComponent[] = [];
 
   for (const comp of components) {
     const compSet = new Set(comp);
@@ -136,33 +144,96 @@ export function layoutFamilyGraph(graph: FamilyGraph): TreeLayout {
 
     dagre.layout(g);
     const gw = g.graph().width ?? 0;
-    const gh = g.graph().height ?? 0;
 
+    const compNodes: LayoutNode[] = [];
     for (const id of comp) {
       const n = g.node(id);
       if (!n) continue;
       const union = isUnionId(id);
       const w = union ? UNION_SIZE : CARD_W;
       const h = union ? UNION_SIZE : CARD_H;
-      nodes.push({
+      // dagre gives centers; React Flow wants top-left.
+      compNodes.push({
         id,
         kind: union ? "union" : "person",
-        // dagre gives centers; React Flow wants top-left. Add the tile offset.
-        x: xCursor + n.x - w / 2,
+        x: n.x - w / 2,
         y: n.y - h / 2,
         width: w,
         height: h,
+        unrelated: false,
       });
     }
+    placed.push({
+      nodes: compNodes,
+      width: gw,
+      containsFocus: focusId != null && compSet.has(focusId),
+    });
+  }
 
-    xCursor += gw + COMPONENT_GAP;
-    maxHeight = Math.max(maxHeight, gh);
+  // 5. Position components horizontally. With a focus, center its component on
+  // the focused person (so their bloodline is the central spine) and push the
+  // unrelated components clear to either side, flagged so the UI can dim them.
+  // Without a focus, tile every component left-to-right from x=0 as before.
+  const anchorIdx = placed.findIndex((p) => p.containsFocus);
+  const nodes: LayoutNode[] = [];
+
+  if (anchorIdx === -1) {
+    let xCursor = 0;
+    for (const p of placed) {
+      for (const n of p.nodes) nodes.push({ ...n, x: n.x + xCursor });
+      xCursor += p.width + COMPONENT_GAP;
+    }
+  } else {
+    const anchor = placed[anchorIdx];
+    const focusNode = anchor.nodes.find((n) => n.id === focusId)!;
+    const offset = -(focusNode.x + focusNode.width / 2); // focus center -> x=0
+    let leftEdge = Infinity;
+    let rightEdge = -Infinity;
+    for (const n of anchor.nodes) {
+      const node = { ...n, x: n.x + offset, unrelated: false };
+      nodes.push(node);
+      leftEdge = Math.min(leftEdge, node.x);
+      rightEdge = Math.max(rightEdge, node.x + node.width);
+    }
+    // Alternate remaining components right, left, right, … of the anchor.
+    let toRight = true;
+    for (let i = 0; i < placed.length; i++) {
+      if (i === anchorIdx) continue;
+      const p = placed[i];
+      let compOffset: number;
+      if (toRight) {
+        compOffset = rightEdge + COMPONENT_GAP;
+        rightEdge = compOffset + p.width;
+      } else {
+        compOffset = leftEdge - COMPONENT_GAP - p.width;
+        leftEdge = compOffset;
+      }
+      for (const n of p.nodes) {
+        nodes.push({ ...n, x: n.x + compOffset, unrelated: true });
+      }
+      toRight = !toRight;
+    }
+  }
+
+  // 6. Overall extents (x may be negative once a focus is centered on 0).
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const n of nodes) {
+    minX = Math.min(minX, n.x);
+    maxX = Math.max(maxX, n.x + n.width);
+    minY = Math.min(minY, n.y);
+    maxY = Math.max(maxY, n.y + n.height);
+  }
+  if (!nodes.length) {
+    minX = maxX = minY = maxY = 0;
   }
 
   return {
     nodes,
     edges,
-    width: Math.max(0, xCursor - COMPONENT_GAP),
-    height: maxHeight,
+    width: maxX - minX,
+    height: maxY - minY,
   };
 }

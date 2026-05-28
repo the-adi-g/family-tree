@@ -76,3 +76,55 @@ describe("layoutFamilyGraph", () => {
     expect(orphan!.x).not.toBe(you.x);
   });
 });
+
+describe("layoutFamilyGraph with a focus", () => {
+  const centerX = (n: { x: number; width: number }) => n.x + n.width / 2;
+
+  it("marks every node as related when there is no focus", () => {
+    const { nodes } = layoutFamilyGraph(sampleGraph([person("orphan")]));
+    expect(nodes.every((n) => n.unrelated === false)).toBe(true);
+  });
+
+  it("centers the focused person horizontally on x = 0", () => {
+    const { nodes } = layoutFamilyGraph(sampleGraph(), "you");
+    const you = nodes.find((n) => n.id === "you")!;
+    expect(centerX(you)).toBeCloseTo(0, 5);
+  });
+
+  it("re-centers on whichever person is focused", () => {
+    const { nodes } = layoutFamilyGraph(sampleGraph(), "grandpa");
+    const grandpa = nodes.find((n) => n.id === "grandpa")!;
+    expect(centerX(grandpa)).toBeCloseTo(0, 5);
+  });
+
+  it("flags nodes outside the focus's component as unrelated", () => {
+    const { nodes } = layoutFamilyGraph(sampleGraph([person("orphan")]), "you");
+    const you = nodes.find((n) => n.id === "you")!;
+    const orphan = nodes.find((n) => n.id === "orphan")!;
+    expect(you.unrelated).toBe(false);
+    expect(orphan.unrelated).toBe(true);
+  });
+
+  it("pushes unrelated components clear of the focus component, on both sides", () => {
+    const { nodes } = layoutFamilyGraph(
+      sampleGraph([person("orphanA"), person("orphanB")]),
+      "you",
+    );
+    const anchor = nodes.filter((n) => !n.unrelated);
+    const anchorMinX = Math.min(...anchor.map((n) => n.x));
+    const anchorMaxX = Math.max(...anchor.map((n) => n.x + n.width));
+    const orphanA = nodes.find((n) => n.id === "orphanA")!;
+    const orphanB = nodes.find((n) => n.id === "orphanB")!;
+    // one tiled fully to the right of the anchor, one fully to the left
+    const sides = [orphanA, orphanB].map((o) =>
+      o.x >= anchorMaxX ? "right" : o.x + o.width <= anchorMinX ? "left" : "overlap",
+    );
+    expect(sides.sort()).toEqual(["left", "right"]);
+  });
+
+  it("falls back to no-focus behavior for an unknown focus id", () => {
+    const { nodes } = layoutFamilyGraph(sampleGraph(), "nobody");
+    expect(nodes.every((n) => n.unrelated === false)).toBe(true);
+    expect(nodes.length).toBeGreaterThan(0);
+  });
+});

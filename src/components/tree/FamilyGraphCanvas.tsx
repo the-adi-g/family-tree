@@ -122,8 +122,15 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
   const [compareA, setCompareA] = useState<string | null>(null);
   const [compare, setCompare] = useState<CompareState | null>(null);
   const [modalPersonId, setModalPersonId] = useState<string | null>(null);
+  // The person the layout is re-rooted on: their bloodline takes the center
+  // spine and unrelated branches are dimmed and pushed aside. Starts at the
+  // initial focus (the viewer or a ?focus= target) and follows card clicks.
+  const [focusId, setFocusId] = useState(initialFocusId);
 
-  const layout = useMemo(() => layoutFamilyGraph(graph), [graph]);
+  const layout = useMemo(
+    () => layoutFamilyGraph(graph, focusId),
+    [graph, focusId],
+  );
   const idx = useMemo(() => indexGraph(graph), [graph]);
 
   // id -> center point, for recentering on click and on mount.
@@ -164,7 +171,7 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
         dob: row?.dob ?? null,
         dod: row?.dod ?? null,
         isPlaceholder: row?.isPlaceholder ?? false,
-        dim: !!visibleIds && !visibleIds.has(n.id),
+        dim: (!!visibleIds && !visibleIds.has(n.id)) || n.unrelated,
         selected: compareA === n.id,
       };
       return {
@@ -189,39 +196,42 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
     [layout],
   );
 
-  // Center on the focused person. The initial center happens in onInit (once
-  // React Flow has measured the pane, so setCenter actually lands); the effect
-  // handles later focus changes, e.g. after adding a person we navigate to
-  // /?focus=<id> without remounting.
-  const inited = useRef(false);
-  const lastFocus = useRef<string | null>(null);
+  // Keep the layout root in sync with the externally-supplied focus (the
+  // ?focus= target, or the id we navigate to after adding a person, which
+  // changes the prop without remounting). React's documented way to reset
+  // state from a changing prop is a render-phase adjustment, not an effect.
+  // Card clicks update focusId directly in onNodeClick.
+  const [seenInitial, setSeenInitial] = useState(initialFocusId);
+  if (initialFocusId !== seenInitial) {
+    setSeenInitial(initialFocusId);
+    setFocusId(initialFocusId);
+  }
 
-  const centerOn = useCallback(
-    (id: string, instance: ReactFlowInstance, duration: number) => {
-      const c = centers.get(id);
-      if (!c) return;
-      instance.setCenter(c.x, c.y, { zoom: 0.9, duration });
-      lastFocus.current = id;
-    },
-    [centers],
-  );
+  // Center the camera on the focused person. Because re-rooting places the
+  // focus at x≈0, reading from the freshly-recomputed `centers` lands the
+  // camera correctly after every reshuffle. The initial center waits for
+  // onInit so React Flow has measured the pane.
+  const inited = useRef(false);
+  const lastCentered = useRef<string | null>(null);
 
   const onInit = useCallback(
     (instance: ReactFlowInstance) => {
       inited.current = true;
-      centerOn(initialFocusId, instance, 0);
+      const c = centers.get(focusId);
+      if (c) instance.setCenter(c.x, c.y, { zoom: 0.9, duration: 0 });
+      lastCentered.current = focusId;
     },
-    [centerOn, initialFocusId],
+    [centers, focusId],
   );
 
   useEffect(() => {
     if (!inited.current) return;
-    if (lastFocus.current === initialFocusId) return;
-    const c = centers.get(initialFocusId);
+    if (lastCentered.current === focusId) return;
+    const c = centers.get(focusId);
     if (!c) return;
     setCenter(c.x, c.y, { zoom: 0.9, duration: 400 });
-    lastFocus.current = initialFocusId;
-  }, [centers, initialFocusId, setCenter]);
+    lastCentered.current = focusId;
+  }, [centers, focusId, setCenter]);
 
   const onNodeClick = useCallback(
     (e: React.MouseEvent, node: Node) => {
@@ -253,13 +263,14 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
         return;
       }
 
-      // Plain click → recenter viewport + set compare anchor.
+      // Plain click → re-root the layout on this person and set compare anchor.
+      // The camera follows via the focus-centering effect once the layout
+      // reshuffles (focus lands at x≈0).
+      setFocusId(id);
       setCompareA(id);
       setCompare(null);
-      const c = centers.get(id);
-      if (c) setCenter(c.x, c.y, { zoom: 1, duration: 400 });
     },
-    [compareA, idx, personById, centers, setCenter],
+    [compareA, idx, personById],
   );
 
   // ESC clears compare.
@@ -324,6 +335,7 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
       )}
       <div className="relative flex-1 min-h-0 w-full rounded-[8px] border border-rule bg-surface overflow-hidden">
         <ReactFlow
+          className="ft-graph"
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
