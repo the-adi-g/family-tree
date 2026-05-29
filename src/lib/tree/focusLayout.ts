@@ -87,49 +87,77 @@ export function layoutFocusRooted({
     }
   }
 
-  // 2. Assign a column to each person, BFS-ordered from the focus, reserving
-  // columns per generation so cards never overlap.
+  // 2. Assign a column to each person, BFS-ordered from the focus. Couples are
+  // placed as one adjacent block so spouses always sit together, and a block is
+  // reserved as close as possible to its family — never bumped across to the
+  // other side — so each lineage stays clustered (e.g. the paternal
+  // grandparents group together, apart from the maternal pair).
   const col = new Map<string, number>();
   const occupied = new Map<number, Set<number>>(); // generation -> taken columns
 
-  const reserve = (g: number, preferred: number): number => {
-    let taken = occupied.get(g);
-    if (!taken) {
-      taken = new Set();
-      occupied.set(g, taken);
+  const isFree = (g: number, c: number) => !occupied.get(g)?.has(c);
+  const take = (g: number, c: number) => {
+    let s = occupied.get(g);
+    if (!s) {
+      s = new Set();
+      occupied.set(g, s);
     }
-    const base = Math.round(preferred);
+    s.add(c);
+  };
+
+  // Reserve `n` consecutive columns in generation `g` whose block is centred as
+  // close as possible to `preferred`, searching outward symmetrically.
+  const reserveRun = (g: number, preferred: number, n: number): number => {
+    const targetLeft = Math.round(preferred - (n - 1) / 2);
+    const fits = (s: number) => {
+      for (let k = 0; k < n; k++) if (!isFree(g, s + k)) return false;
+      return true;
+    };
     for (let d = 0; ; d++) {
-      const candidates = d === 0 ? [base] : [base - d, base + d];
-      // On ties, prefer the column closer to centre (0) to keep rings tight.
-      candidates.sort((a, b) => Math.abs(a) - Math.abs(b));
-      for (const c of candidates) {
-        if (!taken.has(c)) {
-          taken.add(c);
-          return c;
+      for (const s of d === 0 ? [targetLeft] : [targetLeft - d, targetLeft + d]) {
+        if (fits(s)) {
+          for (let k = 0; k < n; k++) take(g, s + k);
+          return s;
         }
       }
     }
   };
 
-  col.set(focusId, reserve(0, 0));
+  // The block sharing a column run with `id`: the person plus any same-
+  // generation partners still awaiting placement (a couple, occasionally more).
+  const coupleBlock = (id: string, placed: Set<string>): string[] => {
+    const g = gen.get(id)!;
+    const mates = (idx.partnersOf.get(id) ?? [])
+      .map((p) => p.id)
+      .filter((p) => members.has(p) && !placed.has(p) && gen.get(p) === g);
+    return [id, ...mates];
+  };
+
+  take(0, 0);
+  col.set(focusId, 0);
   const placeQueue = [focusId];
   const placed = new Set([focusId]);
   while (placeQueue.length) {
     const cur = placeQueue.shift()!;
     for (const nb of neighbours(cur)) {
       if (placed.has(nb)) continue;
-      placed.add(nb);
-      // Preferred column = average of already-placed neighbours, so a child
-      // sits between its parents, a parent over its children, etc.
-      const placedCols = neighbours(nb)
-        .filter((x) => col.has(x))
+      const block = coupleBlock(nb, placed);
+      block.forEach((b) => placed.add(b));
+      // Preferred column = average of the block members' already-placed
+      // neighbours, so a child sits between its parents, a couple over their
+      // shared children, etc.
+      const placedCols = block
+        .flatMap((b) => neighbours(b))
+        .filter((x) => col.has(x) && !block.includes(x))
         .map((x) => col.get(x)!);
       const preferred = placedCols.length
         ? placedCols.reduce((a, b) => a + b, 0) / placedCols.length
         : 0;
-      col.set(nb, reserve(gen.get(nb)!, preferred));
-      placeQueue.push(nb);
+      const left = reserveRun(gen.get(nb)!, preferred, block.length);
+      block.forEach((b, i) => {
+        col.set(b, left + i);
+        placeQueue.push(b);
+      });
     }
   }
 

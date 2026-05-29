@@ -7,7 +7,6 @@ import {
   ReactFlowProvider,
   Background,
   Controls,
-  MiniMap,
   Handle,
   Position,
   useReactFlow,
@@ -350,7 +349,6 @@ function Inner({ graph, personById, initialFocusId, filter, personCount }: Props
         >
           <Background gap={28} color="var(--rule)" />
           <Controls showInteractive={false} />
-          <MiniMap position="top-right" pannable zoomable nodeStrokeWidth={2} />
         </ReactFlow>
         <div className="absolute bottom-2 right-2 z-10 pointer-events-none rounded-[4px] border border-rule bg-surface/85 backdrop-blur-sm px-2 py-1 text-[12px] text-foreground-soft tabular">
           {personCount} {personCount === 1 ? "person" : "people"}

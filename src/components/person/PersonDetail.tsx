@@ -1,10 +1,6 @@
 import { PersonCard } from "./PersonCard";
 import { SectionLabel } from "@/components/design/Label";
-import {
-  relationship as computeRel,
-  indexGraph,
-  type FamilyGraph,
-} from "@/lib/kinship";
+import { indexGraph, type FamilyGraph } from "@/lib/kinship";
 import Link from "next/link";
 import { Button } from "@/components/design/Button";
 import { LinkExistingForm } from "./LinkExistingForm";
@@ -54,12 +50,11 @@ export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps
     .map((id) => graph.persons.find((p) => p.id === id))
     .filter(Boolean) as typeof graph.persons;
 
-  const meLabel =
-    meId && meId !== person.id
-      ? computeRel(idx, meId, person.id).label
-      : meId === person.id
-        ? "you"
-        : null;
+  // Relationship-to-viewer labels are intentionally not shown here — kinship is
+  // only computed on demand via shift-click in the graph or on the compare page.
+  // The detail page just lists each person's direct connections. We still flag
+  // when you're looking at your own page.
+  const isMe = meId === person.id;
 
   const meta = (id: string) => {
     const p = graph.persons.find((x) => x.id === id);
@@ -88,9 +83,7 @@ export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps
           )}
         </div>
         <div className="flex-1 min-w-0">
-          {meLabel && (
-            <span className="small-caps text-accent">{meLabel}</span>
-          )}
+          {isMe && <span className="small-caps text-accent">you</span>}
           <h1 className="font-display text-[40px] leading-[1.05] tracking-tight mt-1">
             {person.displayName}
             {person.maidenName && (
@@ -132,17 +125,13 @@ export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps
             {parents.map(({ id, kind }) => {
               const p = meta(id);
               if (!p) return null;
-              const meRel =
-                meId && meId !== id ? computeRel(idx, meId, id).label : null;
               return (
                 <PersonCard
                   key={id}
                   id={id}
                   displayName={p.displayName ?? id}
                   isPlaceholder={p.isPlaceholder}
-                  relationship={
-                    meRel ?? (kind === "adoptive" ? "adoptive" : null)
-                  }
+                  relationship={kind === "adoptive" ? "adoptive" : null}
                 />
               );
             })}
@@ -155,19 +144,14 @@ export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps
         <section>
           <SectionLabel count={siblings.length}>Siblings</SectionLabel>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {siblings.map((s) => {
-              const meRel =
-                meId && meId !== s.id ? computeRel(idx, meId, s.id).label : null;
-              return (
-                <PersonCard
-                  key={s.id}
-                  id={s.id}
-                  displayName={s.displayName ?? s.id}
-                  isPlaceholder={s.isPlaceholder}
-                  relationship={meRel}
-                />
-              );
-            })}
+            {siblings.map((s) => (
+              <PersonCard
+                key={s.id}
+                id={s.id}
+                displayName={s.displayName ?? s.id}
+                isPlaceholder={s.isPlaceholder}
+              />
+            ))}
           </div>
         </section>
       )}
@@ -210,17 +194,13 @@ export function PersonDetail({ person, graph, meId, canEdit }: PersonDetailProps
             {children.map(({ id, kind }) => {
               const p = meta(id);
               if (!p) return null;
-              const meRel =
-                meId && meId !== id ? computeRel(idx, meId, id).label : null;
               return (
                 <PersonCard
                   key={id}
                   id={id}
                   displayName={p.displayName ?? id}
                   isPlaceholder={p.isPlaceholder}
-                  relationship={
-                    meRel ?? (kind === "adoptive" ? "adoptive" : null)
-                  }
+                  relationship={kind === "adoptive" ? "adoptive" : null}
                 />
               );
             })}

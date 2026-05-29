@@ -15,18 +15,25 @@ import {
 
 type Other = ComboboxPerson;
 type Kind = "parent" | "child" | "spouse";
+type ParentEdge = "biological" | "adoptive" | "step";
+type PartnerStatus = "current" | "former" | "widowed";
 
 export function LinkExistingForm({
   personId,
   others,
+  onLinked,
 }: {
   personId: string;
   others: Other[];
+  /** Fired after a successful link (e.g. so a parent can refresh its graph). */
+  onLinked?: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [otherId, setOtherId] = useState("");
   const [kind, setKind] = useState<Kind>("spouse");
+  const [parentEdge, setParentEdge] = useState<ParentEdge>("biological");
+  const [status, setStatus] = useState<PartnerStatus>("current");
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -46,22 +53,26 @@ export function LinkExistingForm({
         if (kind === "spouse") {
           await addPartnershipServer(personId, otherId, {
             kind: "marriage",
-            status: "current",
+            status,
           });
         } else if (kind === "parent") {
-          await addParentChildServer(otherId, personId, "biological");
+          await addParentChildServer(otherId, personId, parentEdge);
         } else {
-          await addParentChildServer(personId, otherId, "biological");
+          await addParentChildServer(personId, otherId, parentEdge);
         }
         setSaved(true);
         setOtherId("");
         router.refresh();
+        onLinked?.();
         setTimeout(() => setSaved(false), 1800);
       } catch (e) {
         setErr(e instanceof Error ? e.message : "link failed");
       }
     });
   }
+
+  const selectClass =
+    "h-9 px-2 bg-transparent border-b border-rule focus:border-accent focus:outline-none text-[14px]";
 
   if (others.length === 0) {
     return null;
@@ -83,13 +94,36 @@ export function LinkExistingForm({
           <select
             value={kind}
             onChange={(e) => setKind(e.currentTarget.value as Kind)}
-            className="h-9 px-2 bg-transparent border-b border-rule focus:border-accent focus:outline-none text-[14px]"
+            className={selectClass}
           >
             <option value="spouse">spouse</option>
             <option value="parent">parent</option>
             <option value="child">child</option>
           </select>
         </div>
+        {kind === "spouse" ? (
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.currentTarget.value as PartnerStatus)}
+            className={selectClass}
+            aria-label="Partnership status"
+          >
+            <option value="current">married</option>
+            <option value="former">divorced / former</option>
+            <option value="widowed">widowed</option>
+          </select>
+        ) : (
+          <select
+            value={parentEdge}
+            onChange={(e) => setParentEdge(e.currentTarget.value as ParentEdge)}
+            className={selectClass}
+            aria-label="Parent relationship type"
+          >
+            <option value="biological">biological</option>
+            <option value="adoptive">adoptive</option>
+            <option value="step">step</option>
+          </select>
+        )}
         <span className="text-foreground-soft self-center">of</span>
         <div className="flex flex-col gap-1 min-w-[260px]">
           <PersonCombobox

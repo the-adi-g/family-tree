@@ -94,7 +94,7 @@ export async function deletePersonServer(
 export async function addParentChildServer(
   childId: string,
   parentId: string,
-  kind: "biological" | "adoptive" = "biological",
+  kind: "biological" | "adoptive" | "step" = "biological",
 ) {
   const session = await requireSession();
   const r = await addParentChildAction(db, session.user.id, childId, parentId, kind);

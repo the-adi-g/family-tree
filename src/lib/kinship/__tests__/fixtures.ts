@@ -84,6 +84,34 @@ export const cousinsTree: FamilyGraph = {
 };
 
 /**
+ * Avuncular tree spanning two generations of "great":
+ *   GGF + GGM -> GF, GREAT_UNCLE        (GF and his brother)
+ *   GF        -> F
+ *   F         -> ME
+ * So GREAT_UNCLE is ME's great-uncle (common ancestor GGF/GGM: ME dist 3,
+ * GREAT_UNCLE dist 1).
+ */
+export const avuncularTree: FamilyGraph = {
+  persons: [
+    p("ME", "male"),
+    p("F", "male"),
+    p("GF", "male"),
+    p("GREAT_UNCLE", "male"),
+    p("GGF", "male"),
+    p("GGM", "female"),
+  ],
+  parentEdges: [
+    pc("ME", "F"),
+    pc("F", "GF"),
+    pc("GF", "GGF"),
+    pc("GF", "GGM"),
+    pc("GREAT_UNCLE", "GGF"),
+    pc("GREAT_UNCLE", "GGM"),
+  ],
+  partnerships: [pair("GGF", "GGM")],
+};
+
+/**
  * Half-sibling tree: HS and ME share M only. F is ME's father, F2 is HS's.
  */
 export const halfSiblingTree: FamilyGraph = {

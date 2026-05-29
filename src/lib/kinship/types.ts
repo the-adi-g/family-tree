@@ -46,6 +46,7 @@ export type RelationshipKind =
   | "descendant"
   | "sibling"
   | "partner"
+  | "avuncular"
   | "cousin"
   | "in-law"
   | "step"
@@ -78,6 +79,12 @@ export interface Relationship {
   degree?: number;
   /** Times removed (0 = same generation). */
   removed?: number;
+  /**
+   * For avuncular relationships: "up" → `to` is `from`'s (great-)aunt/uncle;
+   * "down" → `to` is `from`'s (great-)niece/nephew. `generations` holds the
+   * generational gap (1 = aunt/uncle, 2 = great-aunt/uncle, …).
+   */
+  direction?: "up" | "down";
   /** True when the relationship shares only one common ancestor (half). */
   half?: boolean;
   /** True when the path traverses an adoptive parent_child edge. */

@@ -222,9 +222,31 @@ export function relationship(
       return rel;
     }
 
-    // Cousins: degree = min - 1, removed = |distA - distB|.
     const minDist = Math.min(best.distFrom, best.distTo);
     const removed = Math.abs(best.distFrom - best.distTo);
+
+    // Avuncular: one person is a *direct child* of the common ancestor
+    // (minDist === 1) while the other is further down. That's an
+    // aunt/uncle ↔ niece/nephew bond, NOT a cousin. (The sibling case,
+    // distFrom === distTo === 1, was already handled above.)
+    if (minDist === 1) {
+      // from further from the ancestor → to is the elder (from's aunt/uncle).
+      const direction = best.distFrom > best.distTo ? "up" : "down";
+      const rel: Relationship = {
+        kind: "avuncular",
+        direction,
+        generations: removed, // 1 = aunt/uncle, 2 = great-, …
+        half,
+        adoptive: adoptive || undefined,
+        viaSide,
+        path,
+        label: "",
+      };
+      rel.label = labelFor(rel, toGender);
+      return rel;
+    }
+
+    // Cousins: degree = min - 1, removed = |distA - distB|.
     const degree = minDist - 1;
     const rel: Relationship = {
       kind: "cousin",

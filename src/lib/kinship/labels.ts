@@ -52,6 +52,20 @@ function spouseNoun(g: Gender) {
   return "spouse";
 }
 
+/** Parent's sibling. */
+function piblingNoun(g: Gender) {
+  if (g === "male") return "uncle";
+  if (g === "female") return "aunt";
+  return "aunt/uncle";
+}
+
+/** Sibling's child. */
+function niblingNoun(g: Gender) {
+  if (g === "male") return "nephew";
+  if (g === "female") return "niece";
+  return "niece/nephew";
+}
+
 /**
  * Render a Relationship to a human label. The `targetGender` is the
  * gender of the *destination* person (the "to" of relationship(from, to)).
@@ -87,6 +101,18 @@ export function labelFor(
 
     case "partner":
       return spouseNoun(targetGender);
+
+    case "avuncular": {
+      const gap = rel.generations ?? 1;
+      // gap 1 = aunt/uncle, 2 = great-aunt/uncle, 3 = great-great-…
+      const prefix = Array(Math.max(0, gap - 1)).fill("great-").join("");
+      const half = rel.half ? "half-" : "";
+      const base =
+        rel.direction === "down"
+          ? niblingNoun(targetGender)
+          : piblingNoun(targetGender);
+      return `${half}${prefix}${base}`;
+    }
 
     case "cousin": {
       const degree = ordinal(rel.degree ?? 1);

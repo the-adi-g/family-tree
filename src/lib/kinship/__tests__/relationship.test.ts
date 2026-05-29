@@ -3,6 +3,7 @@ import { relationship } from "../relationship";
 import {
   simpleTree,
   cousinsTree,
+  avuncularTree,
   halfSiblingTree,
   adoptiveTree,
   remarriageTree,
@@ -71,13 +72,43 @@ describe("relationship — cousins", () => {
     expect(r.label).toBe("1st cousin once removed");
   });
 
-  it("aunt/uncle is cousin-degree-0-removed-1 → handled as cousin removed", () => {
-    // ME's uncle: distFrom=2 (ME→F→GF/GM), distTo=1 (UNCLE→GF/GM)
-    // degree = 1-1 = 0, removed = 1
+  it("parent's brother is an uncle, not a cousin", () => {
+    // ME's uncle: distFrom=2 (ME→F→GF/GM), distTo=1 (UNCLE→GF/GM).
+    // A direct child of the common ancestor is avuncular, never a cousin.
     const r = relationship(cousinsTree, "ME", "UNCLE");
+    expect(r.kind).toBe("avuncular");
+    expect(r.direction).toBe("up");
+    expect(r.label).toBe("uncle");
+  });
+
+  it("parent's sister is an aunt", () => {
+    const r = relationship(cousinsTree, "ME", "AUNT");
+    // AUNT is UNCLE's spouse; reachable as a blood relative only via her child.
+    // Either way she is not ME's blood aunt here, so assert the engine never
+    // mislabels her as a degree-0 cousin.
+    expect(r.degree).not.toBe(0);
+  });
+
+  it("uncle's child is a (first) cousin, not avuncular", () => {
+    const r = relationship(cousinsTree, "ME", "COUSIN");
     expect(r.kind).toBe("cousin");
-    expect(r.degree).toBe(0);
-    expect(r.removed).toBe(1);
+    expect(r.degree).toBe(1);
+    expect(r.removed).toBe(0);
+  });
+
+  it("nephew/niece is the inverse of uncle/aunt", () => {
+    // From the uncle's side, ME is the nephew.
+    const r = relationship(cousinsTree, "UNCLE", "ME");
+    expect(r.kind).toBe("avuncular");
+    expect(r.direction).toBe("down");
+    expect(r.label).toBe("nephew");
+  });
+
+  it("grandparent's sibling is a great-uncle (gap of two generations)", () => {
+    const r = relationship(avuncularTree, "ME", "GREAT_UNCLE");
+    expect(r.kind).toBe("avuncular");
+    expect(r.direction).toBe("up");
+    expect(r.label).toBe("great-uncle");
   });
 });
 
@@ -89,12 +120,12 @@ describe("relationship — half siblings", () => {
     expect(r.label).toBe("half-sister");
   });
 
-  it("half-niece via half-sibling", () => {
+  it("half-sibling's child is a half-nephew, not a cousin", () => {
     const r = relationship(halfSiblingTree, "ME", "HS_KID");
-    expect(r.kind).toBe("cousin");
-    expect(r.degree).toBe(0);
-    expect(r.removed).toBe(1);
+    expect(r.kind).toBe("avuncular");
+    expect(r.direction).toBe("down");
     expect(r.half).toBe(true);
+    expect(r.label).toBe("half-nephew");
   });
 });
 

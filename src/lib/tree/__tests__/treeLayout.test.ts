@@ -200,6 +200,30 @@ describe("layoutFamilyGraph with a focus", () => {
       expect(y("gpa")).toBeLessThan(y("dad"));
     });
 
+    it("keeps each grandparent couple side by side", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const COL = CARD_W + 60; // one column pitch
+      // gpa+gma are a couple; mgpa+mgma are a couple. Each pair sits in
+      // adjacent columns (one pitch apart), never scattered.
+      expect(Math.abs(cx(nodes, "gpa") - cx(nodes, "gma"))).toBeCloseTo(COL, 5);
+      expect(Math.abs(cx(nodes, "mgpa") - cx(nodes, "mgma"))).toBeCloseTo(
+        COL,
+        5,
+      );
+    });
+
+    it("does not interleave the maternal and paternal grandparents", () => {
+      const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
+      const order = ["gpa", "gma", "mgpa", "mgma"]
+        .map((id) => ({ id, x: cx(nodes, id) }))
+        .sort((a, b) => a.x - b.x)
+        .map((o) => o.id);
+      // Once sorted left→right, the two paternal grandparents are neighbours
+      // and the two maternal grandparents are neighbours (no cross-side mixing).
+      expect(Math.abs(order.indexOf("gpa") - order.indexOf("gma"))).toBe(1);
+      expect(Math.abs(order.indexOf("mgpa") - order.indexOf("mgma"))).toBe(1);
+    });
+
     it("never overlaps two person cards", () => {
       const { nodes } = layoutFamilyGraph(bigFamiliesBothSidesGraph(), "you");
       const people = nodes.filter((n) => n.kind === "person");

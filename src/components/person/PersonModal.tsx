@@ -13,6 +13,7 @@ import {
   type EditablePerson,
 } from "@/components/person/PersonEditForm";
 import { DeletePersonControl } from "@/components/person/DeletePersonControl";
+import { LinkExistingForm } from "@/components/person/LinkExistingForm";
 
 interface Props {
   personId: string | null;
@@ -95,11 +96,23 @@ export function PersonModal({ personId, personById, graph, onClose }: Props) {
 
           <div className="overflow-y-auto p-5 flex flex-col gap-6">
             {editing ? (
-              <PersonEditForm
-                person={toEditable(person)}
-                onSaved={() => setEditing(false)}
-                onCancel={() => setEditing(false)}
-              />
+              <>
+                <PersonEditForm
+                  person={toEditable(person)}
+                  onSaved={() => setEditing(false)}
+                  onCancel={() => setEditing(false)}
+                />
+                <LinkExistingForm
+                  personId={person.id}
+                  others={graph.persons
+                    .filter((p) => p.id !== person.id)
+                    .map((p) => ({
+                      id: p.id,
+                      displayName: p.displayName ?? p.id,
+                    }))
+                    .sort((a, b) => a.displayName.localeCompare(b.displayName))}
+                />
+              </>
             ) : (
               <ViewSections person={person} graph={graph} />
             )}

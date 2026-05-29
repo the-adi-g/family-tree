@@ -10,6 +10,7 @@ const NAV = [
   { href: "/people", label: "Directory" },
   { href: "/compare", label: "Compare" },
   { href: "/settings", label: "Settings" },
+  { href: "/help", label: "Help" },
 ];
 
 const ADMIN_NAV = [{ href: "/admin", label: "Admin" }];

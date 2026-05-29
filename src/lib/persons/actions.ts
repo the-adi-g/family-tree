@@ -43,21 +43,25 @@ export const personInput = personInputShape.refine(
 export type PersonInput = z.infer<typeof personInput>;
 export const personInputPartial = personInputShape.partial();
 
+export type ParentEdgeKind = "biological" | "adoptive" | "step";
+export type PartnershipStatusValue = "current" | "former" | "widowed";
+
 export type ConnectionRequest =
   | {
       kind: "parent";
       existingId: string; // the new person is a parent of existingId
-      parentKind?: "biological" | "adoptive";
+      parentKind?: ParentEdgeKind;
     }
   | {
       kind: "child";
       existingId: string; // the new person is a child of existingId
-      parentKind?: "biological" | "adoptive";
+      parentKind?: ParentEdgeKind;
     }
   | {
       kind: "spouse";
       existingId: string;
       partnershipKind?: "marriage" | "partnership";
+      partnershipStatus?: PartnershipStatusValue;
     }
   | {
       kind: "sibling";
@@ -251,7 +255,7 @@ export async function createPerson(
             personAId: a,
             personBId: b,
             kind: connection.partnershipKind ?? "marriage",
-            status: "current",
+            status: connection.partnershipStatus ?? "current",
           });
           break;
         }
@@ -415,7 +419,7 @@ export async function addParentChild(
   actorId: string | null,
   childId: string,
   parentId: string,
-  kind: "biological" | "adoptive" = "biological",
+  kind: ParentEdgeKind = "biological",
 ): Promise<{ id: string }> {
   if (childId === parentId) throw new ActionError("Cannot self-parent");
   const inserted = await db
