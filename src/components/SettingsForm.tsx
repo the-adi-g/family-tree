@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/design/Button";
 import { SectionLabel } from "@/components/design/Label";
+import { PersonCombobox } from "@/components/person/PersonCombobox";
 import { linkOwnPerson } from "@/app/actions/admin";
 
 export function SettingsForm({
@@ -46,18 +47,12 @@ export function SettingsForm({
         <div className="flex items-end gap-3">
           <div className="flex-1 flex flex-col gap-1.5">
             <label className="small-caps">You are</label>
-            <select
-              value={personId}
-              onChange={(e) => setPersonId(e.currentTarget.value)}
-              className="h-10 px-2 bg-transparent border-b border-rule focus:border-accent focus:outline-none text-[15px]"
-            >
-              <option value="">— pick —</option>
-              {persons.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.displayName}
-                </option>
-              ))}
-            </select>
+            <PersonCombobox
+              people={persons}
+              value={personId || null}
+              onChange={(v) => setPersonId(v ?? "")}
+              placeholder="— search for yourself —"
+            />
           </div>
           <Button onClick={save} disabled={!personId || pending}>
             Save
