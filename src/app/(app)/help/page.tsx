@@ -1,5 +1,6 @@
 import { requireSession } from "@/lib/auth/roles";
 import { SectionLabel } from "@/components/design/Label";
+import { CONTACT_URL } from "@/lib/constants";
 
 export const metadata = {
   title: "Help — Khaandaan",
@@ -123,10 +124,12 @@ export default async function HelpPage() {
             Aditya and it&apos;ll get fixed.
           </p>
           <a
-            href="mailto:owner@example.com?subject=Khaandaan%20feedback"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center gap-1 mt-3 text-[14px] text-accent hover:text-accent-hover underline-offset-2 hover:underline"
           >
-            Email Aditya <span aria-hidden>↗</span>
+            Contact Aditya <span aria-hidden>↗</span>
           </a>
         </section>
       </div>

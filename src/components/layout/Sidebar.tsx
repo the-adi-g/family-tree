@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { CONTACT_URL } from "@/lib/constants";
 
 const NAV = [
   { href: "/", label: "Tree" },
@@ -115,11 +116,12 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
             Issues, or need access?
           </p>
           <a
-            href="mailto:owner@example.com"
-            title="owner@example.com"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center gap-1 text-[13px] text-accent hover:text-accent-hover underline-offset-2 hover:underline whitespace-nowrap"
           >
-            Email Aditya <span aria-hidden>↗</span>
+            Contact Aditya <span aria-hidden>↗</span>
           </a>
         </div>
       )}

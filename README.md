@@ -27,8 +27,9 @@ available to everyone for linking "you are…" to a person).
 
 **Who can sign in:**
 
-1. **Owner.** Hard-coded as `owner@example.com`. Always admin, always
-   allowed, automatically linked to Aditya's node.
+1. **Owner.** Whoever `OWNER_EMAIL` (or `BOOTSTRAP_ADMIN_EMAIL`) names in the
+   environment. Always admin, always allowed, automatically linked to the
+   owner's node. Not in the repo.
 2. **Allowlist.** `invited_emails` table. Anyone on the list can sign in with
    Google at the role specified.
 3. **Pending requests.** Anyone who tries Google sign-in *not* on the
@@ -124,7 +125,8 @@ pnpm test:e2e            # playwright smoke (needs dev server)
 | `AUTH_SECRET`           | `openssl rand -base64 32` (different from dev)       |
 | `AUTH_GOOGLE_ID`        | Google OAuth client ID                               |
 | `AUTH_GOOGLE_SECRET`    | Google OAuth client secret                           |
-| `BOOTSTRAP_ADMIN_EMAIL` | `owner@example.com`                        |
+| `BOOTSTRAP_ADMIN_EMAIL` | the owner's Google account email                     |
+| `OWNER_DOB`             | optional, `YYYY-MM-DD`, seeds the owner's birth date |
 
 ### 4. First deploy + bootstrap
 
@@ -136,11 +138,11 @@ DATABASE_URL='<from .env.production.local>' pnpm bootstrap
 
 ### 5. Sign in
 
-Visit the deploy URL → **Sign in with Google** → as `owner@example.com`
-you're in immediately. From **Admin → Invitations** pre-invite known
+Visit the deploy URL → **Sign in with Google** → as the `BOOTSTRAP_ADMIN_EMAIL`
+account you're in immediately. From **Admin → Invitations** pre-invite known
 relatives; anyone else who signs in lands in **Admin → Pending** for your
 review.
 
 ## Contact
 
-[owner@example.com](mailto:owner@example.com)
+Through the contact form at [adityagupta.vercel.app](https://adityagupta.vercel.app/#contact).

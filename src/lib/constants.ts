@@ -1,20 +1,37 @@
 /**
- * Hard-coded archive owner. Always admin, even if not on the allowlist.
+ * The archive owner. Always admin, even if not on the allowlist.
+ *
+ * Read from the environment so the address never lives in the repo. Set
+ * OWNER_EMAIL, or BOOTSTRAP_ADMIN_EMAIL (which the deploy already has). If
+ * neither is set there is no owner, and nobody gets automatic admin.
  */
-export const OWNER_EMAIL = "owner@example.com";
+export const OWNER_EMAIL = (
+  process.env.OWNER_EMAIL ??
+  process.env.BOOTSTRAP_ADMIN_EMAIL ??
+  ""
+)
+  .toLowerCase()
+  .trim();
+
+/**
+ * Where "contact" links point. A contact form rather than a mailto, so no
+ * address is printed anywhere in the app.
+ */
+export const CONTACT_URL = "https://adityagupta.vercel.app/#contact";
 
 /** Always-seeded owner person row (created by `pnpm bootstrap`). */
 export const OWNER_SEED_PERSON = {
   firstName: "Aditya",
   lastName: "Gupta",
   displayName: "Aditya Gupta",
-  dob: "2000-01-01",
+  /** Optional, from the environment, so it isn't in the repo. */
+  dob: process.env.OWNER_DOB ?? null,
   gender: "male" as const,
   isLiving: true,
 };
 
 export function isOwnerEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
+  if (!email || !OWNER_EMAIL) return false;
   return email.toLowerCase().trim() === OWNER_EMAIL;
 }
 

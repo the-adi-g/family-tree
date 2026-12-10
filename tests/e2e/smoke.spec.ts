@@ -16,8 +16,12 @@ test("unauthenticated home redirects to /login", async ({ page }) => {
   await expect(page.getByRole("heading")).toContainText(/Khaandaan/i);
 });
 
-test("login form is rendered with owner contact email", async ({ page }) => {
+test("login form is rendered with a contact link and no email address", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByText(/Send sign-in link/i)).toBeVisible();
-  await expect(page.getByText("owner@example.com")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get in touch" })).toHaveAttribute(
+    "href",
+    /#contact$/,
+  );
+  await expect(page.locator("body")).not.toContainText("@gmail.com");
 });

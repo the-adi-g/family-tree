@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { requireSession } from "@/lib/auth/roles";
 import { getFullGraph } from "@/lib/db/queries";
 import { CommandK } from "@/components/search/CommandK";
+import { CONTACT_URL } from "@/lib/constants";
 
 export default async function AppLayout({
   children,
@@ -47,10 +48,12 @@ export default async function AppLayout({
         <div className="px-6 py-2.5 flex items-center justify-between text-[12px] text-foreground-faint">
           <span className="tabular">Khaandaan — a private family archive</span>
           <a
-            href="mailto:owner@example.com"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noreferrer"
             className="text-accent hover:text-accent-hover whitespace-nowrap"
           >
-            Email Aditya ↗
+            Contact Aditya ↗
           </a>
         </div>
       </footer>

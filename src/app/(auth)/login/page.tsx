@@ -1,6 +1,7 @@
 import { Field } from "@/components/design/Field";
 import { Button } from "@/components/design/Button";
 import { signIn } from "@/lib/auth/config";
+import { CONTACT_URL } from "@/lib/constants";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -74,8 +75,8 @@ export default async function LoginPage({
                 label="Email"
                 type="email"
                 name="email"
-                placeholder="owner@example.com"
-                defaultValue="owner@example.com"
+                placeholder="you@example.com"
+                defaultValue={process.env.BOOTSTRAP_ADMIN_EMAIL ?? ""}
                 required
               />
               <Button type="submit" variant="secondary" className="w-full">
@@ -94,10 +95,12 @@ export default async function LoginPage({
           <br />
           Need access?{" "}
           <a
-            href="mailto:owner@example.com"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noreferrer"
             className="text-accent hover:text-accent-hover underline-offset-2 hover:underline"
           >
-            owner@example.com
+            Get in touch
           </a>
         </p>
       </div>
