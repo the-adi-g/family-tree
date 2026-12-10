@@ -145,4 +145,4 @@ review.
 
 ## Contact
 
-Through the contact form at [adityagupta.vercel.app](https://adityagupta.vercel.app/#contact).
+Through [LinkedIn](https://www.linkedin.com/in/adityagup/).

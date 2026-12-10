@@ -14,10 +14,11 @@ export const OWNER_EMAIL = (
   .trim();
 
 /**
- * Where "contact" links point. A contact form rather than a mailto, so no
- * address is printed anywhere in the app.
+ * Where "contact" links point. A page rather than a mailto, so no address is
+ * printed anywhere in the app. Set NEXT_PUBLIC_CONTACT_URL to override.
  */
-export const CONTACT_URL = "https://adityagupta.vercel.app/#contact";
+export const CONTACT_URL =
+  process.env.NEXT_PUBLIC_CONTACT_URL ?? "https://www.linkedin.com/in/adityagup/";
 
 /** Always-seeded owner person row (created by `pnpm bootstrap`). */
 export const OWNER_SEED_PERSON = {

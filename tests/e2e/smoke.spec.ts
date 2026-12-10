@@ -21,7 +21,7 @@ test("login form is rendered with a contact link and no email address", async ({
   await expect(page.getByText(/Send sign-in link/i)).toBeVisible();
   await expect(page.getByRole("link", { name: "Get in touch" })).toHaveAttribute(
     "href",
-    /#contact$/,
+    /^https:\/\//,
   );
   await expect(page.locator("body")).not.toContainText("@gmail.com");
 });
